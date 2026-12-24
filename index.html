@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Believe Dance School — Gestão de Lugares</title>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- QR Code Generator & Scanner -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <!-- Google Fonts: Inter + Cinzel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          },
+          colors: {
+            obsidian: {
+              950: '#0b0b0e',
+              900: '#121217',
+              850: '#18181f',
+              800: '#1f1f28',
+              700: '#2d2d3a',
+            },
+            gold: {
+              200: '#f5e1a4',
+              300: '#ebd07c',
+              400: '#dfbc55',
+              500: '#d4af37',
+              600: '#b59024',
+              700: '#8a6b18',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0b0b0e;
+      color: #f1f5f9;
+    }
+
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #f5e1a4 0%, #d4af37 50%, #a9811e 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-gradient-btn {
+      background: linear-gradient(135deg, #ebd07c 0%, #d4af37 55%, #b59024 100%);
+      color: #0b0b0e;
+    }
+    .gold-gradient-btn:hover {
+      background: linear-gradient(135deg, #f5e1a4 0%, #dfbc55 55%, #c49c2a 100%);
+    }
+
+    .welcome-glow {
+      background: radial-gradient(circle at 50% 30%, rgba(212, 175, 55, 0.16) 0%, rgba(11, 11, 14, 0) 60%);
+    }
+
+    /* 38-column auditorium grid */
+    .auditorium-grid {
+      display: grid;
+      grid-template-columns: 32px repeat(36, 26px) 32px;
+      gap: 4px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    /* Smooth custom scrollbar */
+    .map-scroll::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .map-scroll::-webkit-scrollbar-track {
+      background: #121217;
+      border-radius: 9999px;
+    }
+    .map-scroll::-webkit-scrollbar-thumb {
+      background: #3f3b2c;
+      border-radius: 9999px;
+      border: 2px solid #121217;
+    }
+    .map-scroll::-webkit-scrollbar-thumb:hover {
+      background: #d4af37;
+    }
+
+    /* Drag selection box */
+    #drag-selection-box {
+      position: absolute;
+      pointer-events: none;
+      z-index: 40;
+      border: 1.5px solid #d4af37;
+      background-color: rgba(212, 175, 55, 0.22);
+      border-radius: 6px;
+    }
+
+    .seat-drag-preview {
+      outline: 2px solid #f5e1a4;
+      outline-offset: 1px;
+      transform: scale(1.08);
+      z-index: 15;
+    }
+
+    @keyframes searchPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.9);
+        transform: scale(1.08);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(212, 175, 55, 0);
+        transform: scale(1.18);
+      }
+    }
+    .seat-search-match {
+      animation: searchPulse 1.4s infinite;
+      z-index: 20;
+      outline: 2px solid #f5e1a4;
+      outline-offset: 1px;
+    }
+
+    .stage-curve {
+      border-radius: 50% 50% 12px 12px / 22px 22px 12px 12px;
+    }
+
+    /* QR container inside white card */
+    #ticket-qr-container img,
+    #ticket-qr-container canvas {
+      margin: 0 auto;
+    }
+
+    /* Print styles */
+    @media print {
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      .print-active, .print-active * {
+        visibility: visible;
+      }
+      .print-active {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: black !important;
+        padding: 16px;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-obsidian-950 text-slate-100 min-h-screen flex flex-col antialiased">
+
+  <!-- ==================== 1. PÁGINA PRINCIPAL (BOAS-VINDAS) ==================== -->
+  <section id="welcome-view" class="min-h-screen flex flex-col items-center justify-center px-4 py-12 welcome-glow relative overflow-hidden">
+    <div class="absolute inset-4 sm:inset-8 border border-gold-500/15 rounded-3xl pointer-events-none"></div>
+
+    <div class="relative z-10 max-w-2xl w-full text-center flex flex-col items-center gap-6">
+      <div class="w-44 h-44 sm:w-56 sm:h-56 rounded-full p-2 bg-gradient-to-b from-gold-500/30 to-transparent flex items-center justify-center shadow-2xl shadow-gold-500/10">
+        <img
+          src="logo.jpg"
+          alt="Believe Dance School"
+          class="w-full h-full object-contain rounded-full"
+          onerror="this.style.display='none'; document.getElementById('logo-fallback').classList.remove('hidden');"
+        />
+        <div id="logo-fallback" class="hidden w-full h-full rounded-full bg-obsidian-900 border border-gold-500/40 flex items-center justify-center">
+          <span class="font-display text-6xl font-bold gold-gradient-text">B</span>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <p class="text-xs sm:text-sm uppercase tracking-[0.35em] text-gold-300 font-semibold">Espetáculo de Dança</p>
+        <h1 class="font-display text-3xl sm:text-5xl font-bold gold-gradient-text tracking-wide">
+          Believe Dance School
+        </h1>
+        <p class="text-xs sm:text-sm tracking-[0.3em] text-slate-400 uppercase">Believe in Yourself</p>
+      </div>
+
+      <p class="text-sm sm:text-base text-slate-300 max-w-lg leading-relaxed">
+        Bem-vindo à plataforma de consulta e reserva de lugares para o nosso espetáculo.
+        Consulte a planta interativa do auditório em tempo real e escolha os seus lugares antes de se dirigir à secretaria.
+      </p>
+
+      <div class="flex flex-col sm:flex-row items-center gap-3 pt-2 w-full sm:w-auto">
+        <button id="btn-enter-reservations" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base gold-gradient-btn shadow-lg shadow-gold-500/20 transition transform hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-2">
+          <span>Ver Lugares e Reservas</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+          </svg>
+        </button>
+
+        <button id="btn-welcome-admin" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-xl font-semibold text-sm text-gold-200 bg-obsidian-850 hover:bg-obsidian-800 border border-gold-500/30 transition cursor-pointer flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Área de Secretaria</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 sm:gap-6 pt-6 border-t border-gold-500/15 w-full max-w-md text-center">
+        <div>
+          <p class="text-lg sm:text-xl font-bold text-gold-300">543</p>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Lugares</p>
+        </div>
+        <div>
+          <p class="text-lg sm:text-xl font-bold text-gold-300">371</p>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Plateia</p>
+        </div>
+        <div>
+          <p class="text-lg sm:text-xl font-bold text-gold-300">172</p>
+          <p class="text-[11px] uppercase tracking-wider text-slate-400">Balcão</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 2. APLICAÇÃO DE RESERVAS ==================== -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-obsidian-900/95 backdrop-blur border-b border-gold-500/20 text-white shadow-lg sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <button id="btn-back-home" type="button" class="flex items-center gap-3 text-left group cursor-pointer" title="Voltar à página inicial">
+          <div class="w-11 h-11 rounded-xl bg-obsidian-950 border border-gold-500/35 flex items-center justify-center overflow-hidden shrink-0 group-hover:border-gold-400 transition">
+            <img src="logo.jpg" alt="Believe" class="w-full h-full object-contain p-0.5" />
+          </div>
+          <div>
+            <h1 class="font-display text-sm sm:text-base font-bold gold-gradient-text tracking-wide leading-tight">Believe Dance School</h1>
+            <p class="text-xs text-slate-400 flex items-center gap-2">
+              <span>Planta Interativa</span>
+              <span id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-obsidian-800 border border-gold-500/20 text-slate-300">
+                <span class="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse"></span>
+                A ligar...
+              </span>
+            </p>
+          </div>
+        </button>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="mode-pill" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-obsidian-850 text-slate-300 border border-gold-500/20">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Vista Pública</span>
+          </div>
+
+          <button id="btn-admin-toggle" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold gold-gradient-btn shadow-sm transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span id="btn-admin-text">Modo Admin</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Control Bar -->
+      <div id="admin-toolbar" class="hidden bg-obsidian-950/90 border-t border-gold-500/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div class="relative flex-1 min-w-[220px] max-w-md">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gold-400/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input
+              id="admin-search-input"
+              type="text"
+              placeholder="Pesquisar nome, email, telemóvel, código ou lugar..."
+              class="w-full pl-9 pr-8 py-1.5 rounded-xl bg-obsidian-900 border border-gold-500/25 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-400"
+            />
+            <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-gold-300 cursor-pointer" title="Limpar pesquisa">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+
+          <div id="search-feedback" class="hidden text-xs text-gold-300 font-medium flex items-center gap-2">
+            <span id="search-feedback-text"></span>
+            <button id="btn-jump-search-zone" type="button" class="hidden underline hover:text-gold-200 cursor-pointer">Mudar de zona</button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-open-scanner" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="10" height="10" rx="1"/>
+              </svg>
+              <span>Validar Entrada</span>
+            </button>
+
+            <button id="btn-open-list" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-gold-200 transition cursor-pointer">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>
+              </svg>
+              <span>Lista de Reservas</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+
+      <!-- Stats & Zone Switcher Row -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div class="lg:col-span-5 flex items-center bg-obsidian-900 p-1.5 rounded-2xl border border-gold-500/20">
+          <button id="tab-plateia" type="button" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 gold-gradient-btn shadow cursor-pointer">
+            <span>Plateia</span>
+            <span id="badge-plateia-count" class="text-xs px-2 py-0.5 rounded-full bg-obsidian-950/20 text-obsidian-950 font-bold">371</span>
+          </button>
+          <button id="tab-balcao" type="button" class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:bg-obsidian-800 cursor-pointer">
+            <span>Balcão</span>
+            <span id="badge-balcao-count" class="text-xs px-2 py-0.5 rounded-full bg-obsidian-800 text-slate-300">172</span>
+          </button>
+        </div>
+
+        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-obsidian-900 rounded-2xl px-3.5 py-2.5 border border-gold-500/20 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Total Sala</p>
+              <p class="text-lg font-bold text-gold-200" id="stat-total">543</p>
+            </div>
+            <span class="text-xs font-semibold text-gold-300 bg-gold-500/15 border border-gold-500/25 px-2 py-1 rounded-lg" id="stat-percent">0%</span>
+          </div>
+
+          <div class="bg-obsidian-900 rounded-2xl px-3.5 py-2.5 border border-emerald-500/25 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-emerald-400 uppercase tracking-wider">Livres</p>
+              <p class="text-lg font-bold text-emerald-400" id="stat-free">543</p>
+            </div>
+            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+          </div>
+
+          <div class="bg-obsidian-900 rounded-2xl px-3.5 py-2.5 border border-amber-500/25 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-amber-300 uppercase tracking-wider">Pré-res.</p>
+              <p class="text-lg font-bold text-amber-300" id="stat-prereserved">0</p>
+            </div>
+            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+          </div>
+
+          <div class="bg-obsidian-900 rounded-2xl px-3.5 py-2.5 border border-rose-500/25 flex items-center justify-between">
+            <div>
+              <p class="text-[11px] font-medium text-rose-400 uppercase tracking-wider">Ocupados</p>
+              <p class="text-lg font-bold text-rose-400" id="stat-occupied">0</p>
+            </div>
+            <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Workspace: Map + Optional Admin Side Panel -->
+      <div class="flex flex-col lg:flex-row gap-4 items-start">
+
+        <!-- Auditorium Map Card -->
+        <section class="flex-1 w-full bg-obsidian-900 rounded-2xl shadow-lg border border-gold-500/20 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-gold-500/15 bg-obsidian-850 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-slate-300">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-emerald-500"></span> Livre
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-amber-400"></span> Pré-reservado
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded bg-rose-500"></span> Ocupado (Vendido)
+              </span>
+              <span id="legend-selected" class="hidden inline-flex items-center gap-1.5 text-gold-300 font-semibold">
+                <span class="w-3.5 h-3.5 rounded bg-gold-400 ring-2 ring-white"></span> Selecionado
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5 bg-obsidian-950 border border-gold-500/25 rounded-xl p-1">
+              <button id="btn-zoom-out" type="button" class="w-7 h-7 rounded-lg hover:bg-obsidian-800 flex items-center justify-center text-gold-200 font-bold cursor-pointer" title="Diminuir zoom">−</button>
+              <span id="zoom-label" class="text-xs font-semibold text-slate-300 w-11 text-center select-none">100%</span>
+              <button id="btn-zoom-in" type="button" class="w-7 h-7 rounded-lg hover:bg-obsidian-800 flex items-center justify-center text-gold-200 font-bold cursor-pointer" title="Aumentar zoom">+</button>
+              <div class="w-px h-4 bg-obsidian-700 mx-0.5"></div>
+              <button id="btn-zoom-fit" type="button" class="px-2 h-7 rounded-lg hover:bg-obsidian-800 text-xs font-medium text-gold-300 cursor-pointer" title="Ajustar ao ecrã">Ajustar</button>
+            </div>
+          </div>
+
+          <div id="map-hint-bar" class="px-4 py-2 bg-gold-500/10 border-b border-gold-500/15 text-xs text-gold-200 flex items-center justify-between gap-2">
+            <span id="map-hint-text">Clique num lugar para consultar a sua disponibilidade. Deslize horizontalmente se estiver no telemóvel.</span>
+          </div>
+
+          <div id="map-viewport" class="map-scroll relative overflow-auto p-4 sm:p-6 bg-obsidian-950/60 min-h-[460px] flex justify-start sm:justify-center select-none">
+            <div id="drag-selection-box" class="hidden"></div>
+            <div id="map-zoom-wrapper" class="origin-top-left sm:origin-top transition-transform duration-150 ease-out inline-block">
+              <div id="auditorium-container" class="flex flex-col items-center gap-2 select-none"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Admin Reservation Side Panel -->
+        <aside id="admin-panel" class="hidden w-full lg:w-80 xl:w-96 shrink-0 bg-obsidian-900 rounded-2xl shadow-lg border border-gold-500/25 p-4 sm:p-5 lg:sticky lg:top-32">
+          <div class="flex items-center justify-between border-b border-gold-500/15 pb-3 mb-4">
+            <div>
+              <h2 class="text-sm font-bold text-gold-200">Gerir Seleção</h2>
+              <p class="text-xs text-slate-400">Clique ou arraste no mapa para selecionar</p>
+            </div>
+            <button id="btn-clear-selection" type="button" class="text-xs font-medium text-slate-400 hover:text-rose-400 transition cursor-pointer">
+              Limpar
+            </button>
+          </div>
+
+          <div class="mb-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-semibold text-slate-300">Lugares Selecionados</span>
+              <span id="selected-count-badge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-500/30">0</span>
+            </div>
+            <div id="selected-seats-list" class="min-h-[44px] max-h-28 overflow-y-auto p-2 rounded-xl bg-obsidian-950 border border-gold-500/20 flex flex-wrap gap-1.5 items-center">
+              <span class="text-xs text-slate-500 italic">Nenhum lugar selecionado.</span>
+            </div>
+          </div>
+
+          <form id="admin-reservation-form" class="space-y-3.5">
+            <div>
+              <label for="form-status" class="block text-xs font-semibold text-slate-300 mb-1">Estado do Lugar</label>
+              <select id="form-status" class="w-full rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-400">
+                <option value="occupied">Ocupado (Vendido)</option>
+                <option value="prereserved">Pré-reservado</option>
+                <option value="free">Livre (Libertar lugar)</option>
+              </select>
+            </div>
+
+            <div id="buyer-fields" class="space-y-3">
+              <div>
+                <label for="form-name" class="block text-xs font-semibold text-slate-300 mb-1">Nome do Comprador / Aluno</label>
+                <input id="form-name" type="text" placeholder="Ex: Maria Silva (Turma Ballet)" class="w-full rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-400" />
+              </div>
+
+              <div>
+                <label for="form-email" class="block text-xs font-semibold text-slate-300 mb-1">Email (para envio do bilhete)</label>
+                <input id="form-email" type="email" placeholder="maria.silva@exemplo.pt" class="w-full rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-400" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="form-phone" class="block text-xs font-semibold text-slate-300 mb-1">Telemóvel</label>
+                  <input id="form-phone" type="tel" placeholder="912 345 678" class="w-full rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-400" />
+                </div>
+                <div>
+                  <label for="form-payment" class="block text-xs font-semibold text-slate-300 mb-1">Pagamento</label>
+                  <select id="form-payment" class="w-full rounded-xl border border-gold-500/25 bg-obsidian-950 px-2.5 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-gold-400">
+                    <option value="Pago">Pago</option>
+                    <option value="Pendente">Pendente</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label for="form-notes" class="block text-xs font-semibold text-slate-300 mb-1">Notas (opcional)</label>
+                <textarea id="form-notes" rows="2" placeholder="Ex: Bilhete entregue na secretaria..." class="w-full rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-400 resize-none"></textarea>
+              </div>
+            </div>
+
+            <button id="btn-save-reservation" type="submit" disabled class="w-full py-2.5 px-4 rounded-xl text-sm font-bold gold-gradient-btn disabled:opacity-40 disabled:cursor-not-allowed shadow-sm transition cursor-pointer">
+              Guardar e Gerar Bilhete
+            </button>
+          </form>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Public Seat Info Modal -->
+  <div id="public-seat-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-obsidian-900 rounded-2xl shadow-2xl max-w-sm w-full p-5 border border-gold-500/30">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <span id="pub-seat-zone" class="text-xs font-semibold uppercase tracking-wider text-gold-400">Plateia</span>
+          <h3 id="pub-seat-title" class="text-xl font-bold text-white">Fila A · Lugar 1</h3>
+        </div>
+        <button id="btn-close-public-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-gold-300 hover:bg-obsidian-800 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-4 rounded-xl bg-obsidian-950 border border-gold-500/20 flex items-center justify-between mb-4">
+        <span class="text-sm font-medium text-slate-300">Disponibilidade</span>
+        <span id="pub-seat-status-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">Livre</span>
+      </div>
+
+      <p id="pub-seat-message" class="text-xs text-slate-300 leading-relaxed mb-4">
+        Este lugar encontra-se disponível. Dirija-se à secretaria da escola de dança para efetuar a reserva do seu bilhete.
+      </p>
+
+      <button id="btn-ok-public-modal" type="button" class="w-full py-2.5 rounded-xl gold-gradient-btn text-sm font-bold transition cursor-pointer">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. Admin Password Login Modal -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-obsidian-900 rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-gold-500/30">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-gold-200">Acesso de Administrador</h3>
+        <button id="btn-close-login-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-gold-300 hover:bg-obsidian-800 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">Introduza a palavra-passe da secretaria para gerir reservas, gerar bilhetes e validar entradas.</p>
+
+      <form id="admin-login-form" class="space-y-3.5">
+        <div>
+          <label for="admin-password-input" class="block text-xs font-semibold text-slate-300 mb-1">Palavra-passe</label>
+          <input id="admin-password-input" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full rounded-xl border border-gold-500/30 bg-obsidian-950 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-gold-400" />
+          <p id="admin-login-error" class="hidden text-xs text-rose-400 font-medium mt-1.5">Palavra-passe incorreta. Tente novamente.</p>
+        </div>
+
+        <p class="text-[11px] text-slate-500">Dica para teste: <code class="bg-obsidian-950 px-1.5 py-0.5 rounded text-gold-300 font-mono">danca2026</code></p>
+
+        <div class="flex gap-2 pt-1">
+          <button id="btn-cancel-login" type="button" class="flex-1 py-2.5 rounded-xl border border-obsidian-700 text-slate-300 text-sm font-semibold hover:bg-obsidian-800 cursor-pointer">Cancelar</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl gold-gradient-btn text-sm font-bold shadow-sm cursor-pointer">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Digital Ticket / QR Code Modal -->
+  <div id="ticket-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="ticket-print-area" class="bg-obsidian-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-gold-500/40">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.25em] text-gold-400 font-semibold">Believe Dance School</p>
+          <h3 class="font-display text-xl font-bold gold-gradient-text">Bilhete Digital</h3>
+        </div>
+        <button id="btn-close-ticket-modal" type="button" class="no-print p-1.5 rounded-lg text-slate-400 hover:text-gold-300 hover:bg-obsidian-800 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- White QR Card for high contrast scanning -->
+      <div class="bg-white rounded-2xl p-5 text-center text-slate-900 shadow-inner mb-4">
+        <div id="ticket-qr-container" class="flex justify-center mb-3"></div>
+        <p id="ticket-code-text" class="font-mono text-xl font-extrabold tracking-widest text-slate-900">BDS-0000</p>
+        <p class="text-[11px] text-slate-500 mt-1">Apresente este QR Code na entrada do espetáculo</p>
+      </div>
+
+      <!-- Ticket Details -->
+      <div class="space-y-2 text-sm bg-obsidian-950 rounded-xl p-4 border border-gold-500/20 mb-4">
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Nome:</span>
+          <span id="ticket-name-text" class="font-semibold text-white text-right">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Email:</span>
+          <span id="ticket-email-text" class="font-medium text-gold-200 text-right truncate">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Lugares:</span>
+          <span id="ticket-seats-text" class="font-bold text-gold-300 text-right">—</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Pagamento:</span>
+          <span id="ticket-payment-text" class="font-semibold text-emerald-400 text-right">—</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="grid grid-cols-2 gap-2 no-print">
+        <button id="btn-download-qr" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-gold-200 cursor-pointer">
+          Descarregar QR
+        </button>
+        <button id="btn-copy-ticket-msg" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-gold-200 cursor-pointer">
+          Copiar p/ WhatsApp
+        </button>
+        <button id="btn-print-ticket" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-white text-slate-900 cursor-pointer">
+          Imprimir Bilhete
+        </button>
+        <button id="btn-mailto-ticket" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold gold-gradient-btn cursor-pointer">
+          Abrir no Email
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. QR Scanner / Entry Validation Modal -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-obsidian-900 rounded-2xl shadow-2xl max-w-md w-full p-5 border border-emerald-500/30">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-bold text-white">Validar Entrada</h3>
+          <p class="text-xs text-slate-400">Aponte a câmara ao QR Code ou escreva o código</p>
+        </div>
+        <button id="btn-close-scanner-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-obsidian-800 cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-obsidian-950 border border-obsidian-700 mb-3 min-h-[220px]"></div>
+
+      <!-- Manual Code Input -->
+      <form id="manual-code-form" class="flex gap-2 mb-4">
+        <input
+          id="manual-code-input"
+          type="text"
+          placeholder="Ex: BDS-4821"
+          class="flex-1 rounded-xl border border-gold-500/30 bg-obsidian-950 px-3 py-2 text-sm text-white uppercase font-mono placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-400"
+        />
+        <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold gold-gradient-btn cursor-pointer">Validar</button>
+      </form>
+
+      <!-- Validation Result Banner -->
+      <div id="scanner-result" class="hidden rounded-xl p-4 border text-sm"></div>
+    </div>
+  </div>
+
+  <!-- 5. Admin Reservations List Modal -->
+  <div id="reservations-list-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6">
+    <div id="print-area" class="bg-obsidian-900 rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] flex flex-col border border-gold-500/30 overflow-hidden">
+      <div class="px-5 py-4 border-b border-gold-500/20 flex flex-wrap items-center justify-between gap-3 bg-obsidian-850">
+        <div>
+          <h3 class="text-lg font-bold text-gold-200">Lista de Reservas — Controlo de Porta</h3>
+          <p class="text-xs text-slate-400" id="list-summary-text">0 lugares reservados</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Exportar CSV
+          </button>
+          <button id="btn-print-list" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold gold-gradient-btn transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+            Imprimir Lista de Porta
+          </button>
+          <button id="btn-close-list-modal" type="button" class="p-2 rounded-xl text-slate-400 hover:text-gold-300 hover:bg-obsidian-800 cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-b border-gold-500/15 flex flex-wrap items-center gap-2.5 bg-obsidian-900 no-print">
+        <input id="list-filter-search" type="text" placeholder="Filtrar por nome, email, código ou lugar..." class="flex-1 min-w-[200px] rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-1.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-gold-400" />
+        <select id="list-filter-zone" class="rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-1.5 text-sm text-slate-200">
+          <option value="all">Todas as Zonas</option>
+          <option value="Plateia">Plateia</option>
+          <option value="Balcão">Balcão</option>
+        </select>
+        <select id="list-filter-status" class="rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-1.5 text-sm text-slate-200">
+          <option value="all">Todos os Estados</option>
+          <option value="occupied">Ocupado (Vendido)</option>
+          <option value="prereserved">Pré-reservado</option>
+        </select>
+        <select id="list-filter-payment" class="rounded-xl border border-gold-500/25 bg-obsidian-950 px-3 py-1.5 text-sm text-slate-200">
+          <option value="all">Todo o Pagamento</option>
+          <option value="Pago">Pago</option>
+          <option value="Pendente">Pendente</option>
+        </select>
+      </div>
+
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead class="bg-obsidian-850 sticky top-0 border-b border-gold-500/20 text-xs uppercase text-gold-300">
+            <tr>
+              <th class="py-3 px-4 font-semibold">Lugar</th>
+              <th class="py-3 px-4 font-semibold">Código</th>
+              <th class="py-3 px-4 font-semibold">Comprador / Aluno</th>
+              <th class="py-3 px-4 font-semibold">Email / Telem.</th>
+              <th class="py-3 px-4 font-semibold">Pagamento</th>
+              <th class="py-3 px-4 font-semibold">Entrada</th>
+              <th class="py-3 px-4 font-semibold text-right no-print">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="reservations-table-body" class="divide-y divide-obsidian-800"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-obsidian-850 text-gold-200 px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2.5 border border-gold-500/40">
+    <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+    <span id="toast-message">Alterações guardadas.</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. AUDITORIUM DATA MODEL (543 SEATS)
+    // =========================================================================
+    function buildRange(startCol, endCol, startSeatNum, step = -1) {
+      const cells = [];
+      let num = startSeatNum;
+      for (let col = startCol; col <= endCol; col++) {
+        cells.push({ col, num });
+        num += step;
+      }
+      return cells;
+    }
+
+    const PLATEIA_ROWS = [
+      { row: 'N', seats: [...buildRange(1, 7, 14), ...buildRange(30, 36, 7)] },
+      { row: 'M', seats: [...buildRange(1, 5, 24), ...buildRange(12, 25, 19), ...buildRange(32, 36, 5)] },
+      { row: 'L', seats: [...buildRange(1, 6, 26), ...buildRange(12, 25, 20), ...buildRange(31, 36, 6)] },
+      { row: 'K', seats: [...buildRange(1, 7, 28), ...buildRange(12, 25, 21), ...buildRange(30, 36, 7)] },
+      { row: 'J', seats: [...buildRange(1, 8, 30), ...buildRange(12, 25, 22), ...buildRange(29, 36, 8)] },
+      { row: 'I', seats: [...buildRange(1, 9, 32), ...buildRange(12, 25, 23), ...buildRange(28, 36, 9)] },
+      { row: 'H', seats: [...buildRange(1, 8, 30), ...buildRange(12, 25, 22), ...buildRange(29, 36, 8)] },
+      { row: 'G', seats: [...buildRange(1, 7, 28), ...buildRange(12, 25, 21), ...buildRange(30, 36, 7)] },
+      { row: 'F', seats: [...buildRange(1, 7, 28), ...buildRange(12, 25, 21), ...buildRange(30, 36, 7)] },
+      { row: 'E', seats: [...buildRange(1, 6, 26), ...buildRange(12, 25, 20), ...buildRange(31, 36, 6)] },
+      { row: 'D', seats: [...buildRange(1, 6, 26), ...buildRange(12, 25, 20), ...buildRange(31, 36, 6)] },
+      { row: 'C', seats: [...buildRange(5, 32, 28)] },
+      { row: 'B', seats: [...buildRange(6, 31, 26)] },
+      { row: 'A', seats: [...buildRange(6, 30, 25)] },
+    ];
+
+    const BALCAO_ROWS = [
+      { row: 'T', seats: [...buildRange(1, 8, 16), ...buildRange(29, 36, 8)] },
+      { row: 'S', seats: [...buildRange(1, 8, 32), ...buildRange(10, 17, 24), ...buildRange(20, 27, 16), ...buildRange(29, 36, 8)] },
+      { row: 'R', seats: [...buildRange(1, 8, 32), ...buildRange(10, 17, 24), ...buildRange(20, 27, 16), ...buildRange(29, 36, 8)] },
+      { row: 'Q', seats: [...buildRange(1, 8, 32), ...buildRange(10, 17, 24), ...buildRange(20, 27, 16), ...buildRange(29, 36, 8)] },
+      { row: 'P', seats: [...buildRange(1, 8, 30), ...buildRange(11, 17, 22), ...buildRange(20, 26, 15), ...buildRange(29, 36, 8)] },
+      { row: 'O', seats: [...buildRange(1, 8, 30), ...buildRange(11, 17, 22), ...buildRange(20, 26, 15), ...buildRange(29, 36, 8)] },
+    ];
+
+    const ALL_SEATS = new Map();
+    PLATEIA_ROWS.forEach(r => {
+      r.seats.forEach(s => {
+        const id = `P-${r.row}-${s.num}`;
+        ALL_SEATS.set(id, { id, zone: 'Plateia', row: r.row, num: s.num, col: s.col });
+      });
+    });
+    BALCAO_ROWS.forEach(r => {
+      r.seats.forEach(s => {
+        const id = `B-${r.row}-${s.num}`;
+        ALL_SEATS.set(id, { id, zone: 'Balcão', row: r.row, num: s.num, col: s.col });
+      });
+    });
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const ADMIN_PASSWORD = 'danca2026';
+    const state = {
+      activeZone: 'Plateia',
+      isAdmin: false,
+      zoom: 1,
+      reservations: new Map(),
+      selectedSeats: new Set(),
+      searchMatches: new Set(),
+      searchQuery: '',
+      firebaseReady: false,
+      db: null,
+      user: null,
+      appId: typeof __app_id !== 'undefined' ? __app_id : 'believe-dance-school',
+      // Drag selection state
+      isDragging: false,
+      dragMoved: false,
+      suppressNextClick: false,
+      dragStartClientX: 0,
+      dragStartClientY: 0,
+      dragStartX: 0,
+      dragStartY: 0,
+      dragPreviewIds: new Set(),
+      // Ticket & Scanner state
+      currentTicket: null,
+      html5QrScanner: null,
+      scannerRunning: false,
+      lastScanLock: false,
+    };
+
+    // =========================================================================
+    // 3. DOM REFERENCES
+    // =========================================================================
+    const el = {
+      welcomeView: document.getElementById('welcome-view'),
+      appView: document.getElementById('app-view'),
+      btnEnterReservations: document.getElementById('btn-enter-reservations'),
+      btnWelcomeAdmin: document.getElementById('btn-welcome-admin'),
+      btnBackHome: document.getElementById('btn-back-home'),
+      syncBadge: document.getElementById('sync-badge'),
+      modePill: document.getElementById('mode-pill'),
+      btnAdminToggle: document.getElementById('btn-admin-toggle'),
+      btnAdminText: document.getElementById('btn-admin-text'),
+      adminToolbar: document.getElementById('admin-toolbar'),
+      adminPanel: document.getElementById('admin-panel'),
+      legendSelected: document.getElementById('legend-selected'),
+      mapHintText: document.getElementById('map-hint-text'),
+      tabPlateia: document.getElementById('tab-plateia'),
+      tabBalcao: document.getElementById('tab-balcao'),
+      badgePlateia: document.getElementById('badge-plateia-count'),
+      badgeBalcao: document.getElementById('badge-balcao-count'),
+      statTotal: document.getElementById('stat-total'),
+      statPercent: document.getElementById('stat-percent'),
+      statFree: document.getElementById('stat-free'),
+      statPrereserved: document.getElementById('stat-prereserved'),
+      statOccupied: document.getElementById('stat-occupied'),
+      auditoriumContainer: document.getElementById('auditorium-container'),
+      mapViewport: document.getElementById('map-viewport'),
+      mapZoomWrapper: document.getElementById('map-zoom-wrapper'),
+      dragBox: document.getElementById('drag-selection-box'),
+      zoomLabel: document.getElementById('zoom-label'),
+      btnZoomIn: document.getElementById('btn-zoom-in'),
+      btnZoomOut: document.getElementById('btn-zoom-out'),
+      btnZoomFit: document.getElementById('btn-zoom-fit'),
+      selectedCountBadge: document.getElementById('selected-count-badge'),
+      selectedSeatsList: document.getElementById('selected-seats-list'),
+      btnClearSelection: document.getElementById('btn-clear-selection'),
+      adminForm: document.getElementById('admin-reservation-form'),
+      formStatus: document.getElementById('form-status'),
+      buyerFields: document.getElementById('buyer-fields'),
+      formName: document.getElementById('form-name'),
+      formEmail: document.getElementById('form-email'),
+      formPhone: document.getElementById('form-phone'),
+      formPayment: document.getElementById('form-payment'),
+      formNotes: document.getElementById('form-notes'),
+      btnSaveReservation: document.getElementById('btn-save-reservation'),
+      searchInput: document.getElementById('admin-search-input'),
+      btnClearSearch: document.getElementById('btn-clear-search'),
+      searchFeedback: document.getElementById('search-feedback'),
+      searchFeedbackText: document.getElementById('search-feedback-text'),
+      btnJumpSearchZone: document.getElementById('btn-jump-search-zone'),
+      publicModal: document.getElementById('public-seat-modal'),
+      pubSeatZone: document.getElementById('pub-seat-zone'),
+      pubSeatTitle: document.getElementById('pub-seat-title'),
+      pubSeatStatusBadge: document.getElementById('pub-seat-status-badge'),
+      pubSeatMessage: document.getElementById('pub-seat-message'),
+      btnClosePublicModal: document.getElementById('btn-close-public-modal'),
+      btnOkPublicModal: document.getElementById('btn-ok-public-modal'),
+      loginModal: document.getElementById('admin-login-modal'),
+      loginForm: document.getElementById('admin-login-form'),
+      passwordInput: document.getElementById('admin-password-input'),
+      loginError: document.getElementById('admin-login-error'),
+      btnCloseLoginModal: document.getElementById('btn-close-login-modal'),
+      btnCancelLogin: document.getElementById('btn-cancel-login'),
+      // Ticket Modal
+      ticketModal: document.getElementById('ticket-modal'),
+      ticketPrintArea: document.getElementById('ticket-print-area'),
+      ticketQrContainer: document.getElementById('ticket-qr-container'),
+      ticketCodeText: document.getElementById('ticket-code-text'),
+      ticketNameText: document.getElementById('ticket-name-text'),
+      ticketEmailText: document.getElementById('ticket-email-text'),
+      ticketSeatsText: document.getElementById('ticket-seats-text'),
+      ticketPaymentText: document.getElementById('ticket-payment-text'),
+      btnCloseTicketModal: document.getElementById('btn-close-ticket-modal'),
+      btnDownloadQr: document.getElementById('btn-download-qr'),
+      btnCopyTicketMsg: document.getElementById('btn-copy-ticket-msg'),
+      btnPrintTicket: document.getElementById('btn-print-ticket'),
+      btnMailtoTicket: document.getElementById('btn-mailto-ticket'),
+      // Scanner Modal
+      btnOpenScanner: document.getElementById('btn-open-scanner'),
+      scannerModal: document.getElementById('scanner-modal'),
+      btnCloseScannerModal: document.getElementById('btn-close-scanner-modal'),
+      manualCodeForm: document.getElementById('manual-code-form'),
+      manualCodeInput: document.getElementById('manual-code-input'),
+      scannerResult: document.getElementById('scanner-result'),
+      // List Modal
+      btnOpenList: document.getElementById('btn-open-list'),
+      listModal: document.getElementById('reservations-list-modal'),
+      printArea: document.getElementById('print-area'),
+      btnCloseListModal: document.getElementById('btn-close-list-modal'),
+      listSummaryText: document.getElementById('list-summary-text'),
+      listFilterSearch: document.getElementById('list-filter-search'),
+      listFilterZone: document.getElementById('list-filter-zone'),
+      listFilterStatus: document.getElementById('list-filter-status'),
+      listFilterPayment: document.getElementById('list-filter-payment'),
+      tableBody: document.getElementById('reservations-table-body'),
+      btnExportCsv: document.getElementById('btn-export-csv'),
+      btnPrintList: document.getElementById('btn-print-list'),
+      toast: document.getElementById('toast'),
+      toastDot: document.getElementById('toast-dot'),
+      toastMessage: document.getElementById('toast-message'),
+    };
+
+    // =========================================================================
+    // 4. NAVIGATION
+    // =========================================================================
+    function showAppView() {
+      el.welcomeView.classList.add('hidden');
+      el.appView.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      renderAuditorium();
+      updateStats();
+      setTimeout(fitMapToViewport, 50);
+    }
+
+    function showWelcomeView() {
+      el.appView.classList.add('hidden');
+      el.welcomeView.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // =========================================================================
+    // 5. FIREBASE INITIALIZATION (WITH LOCAL FALLBACK)
+    // =========================================================================
+    async function initFirebase() {
+      try {
+        const firebaseConfig = {
+          apiKey: "AIzaSyBo4q-Em_pEqgzcpTLP1-kTFR6YJbUtmXw",
+          authDomain: "reservas-believe-espetaculo.firebaseapp.com",
+          projectId: "reservas-believe-espetaculo",
+          storageBucket: "reservas-believe-espetaculo.firebasestorage.app",
+          messagingSenderId: "139617985059",
+          appId: "1:139617985059:web:3cdea528d84b81d2818796"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        state.user = auth.currentUser;
+        state.db = db;
+        state.firebaseReady = true;
+
+        updateSyncBadge('online', 'Tempo Real');
+
+        const colRef = collection(db, 'artifacts', state.appId, 'public', 'data', 'seat_reservations');
+        onSnapshot(
+          colRef,
+          (snapshot) => {
+            const nextMap = new Map();
+            snapshot.forEach((docSnap) => {
+              const data = docSnap.data();
+              if (data && data.status && data.status !== 'free') {
+                nextMap.set(docSnap.id, data);
+              }
+            });
+            state.reservations = nextMap;
+            refreshAllViews();
+          },
+          (error) => {
+            console.error('Firestore snapshot error:', error);
+            updateSyncBadge('local', 'Modo Local');
+          }
+        );
+      } catch (err) {
+        console.warn('A usar modo local de demonstração:', err.message);
+        state.firebaseReady = false;
+        updateSyncBadge('local', 'Modo Local');
+        refreshAllViews();
+      }
+    }
+
+    function updateSyncBadge(mode, text) {
+      if (mode === 'online') {
+        el.syncBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>${text}`;
+      } else {
+        el.syncBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-gold-400"></span>${text}`;
+      }
+    }
+
+    function generateTicketCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return `BDS-${code}`;
+    }
+
+    async function persistSeatUpdates(seatIds, payload) {
+      seatIds.forEach(id => {
+        if (payload.status === 'free') {
+          state.reservations.delete(id);
+        } else {
+          state.reservations.set(id, { ...payload, seatId: id, updatedAt: Date.now() });
+        }
+      });
+      refreshAllViews();
+
+      if (state.firebaseReady && state.db && state.user) {
+        try {
+          const ops = seatIds.map(id => {
+            const ref = doc(state.db, 'artifacts', state.appId, 'public', 'data', 'seat_reservations', id);
+            if (payload.status === 'free') {
+              return deleteDoc(ref);
+            } else {
+              return setDoc(ref, {
+                seatId: id,
+                status: payload.status,
+                name: payload.name || '',
+                email: payload.email || '',
+                phone: payload.phone || '',
+                payment: payload.payment || 'Pendente',
+                notes: payload.notes || '',
+                ticketCode: payload.ticketCode || '',
+                checkedIn: Boolean(payload.checkedIn),
+                checkedInAt: payload.checkedInAt || null,
+                updatedAt: Date.now(),
+              });
+            }
+          });
+          await Promise.all(ops);
+        } catch (err) {
+          console.error('Erro ao guardar na cloud:', err);
+          showToast('Erro ao sincronizar. Alteração guardada localmente.', 'error');
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. DIGITAL TICKET & QR CODE
+    // =========================================================================
+    function formatSeatsLabel(seatIds) {
+      const seats = seatIds.map(id => ALL_SEATS.get(id)).filter(Boolean);
+      seats.sort((a, b) => {
+        if (a.zone !== b.zone) return a.zone.localeCompare(b.zone);
+        if (a.row !== b.row) return a.row.localeCompare(b.row);
+        return a.num - b.num;
+      });
+      return seats.map(s => `${s.zone} ${s.row}-${s.num}`).join(', ');
+    }
+
+    function openTicketModal(ticketCode) {
+      const matchingIds = [];
+      let sampleRes = null;
+
+      state.reservations.forEach((res, id) => {
+        if (res.ticketCode === ticketCode) {
+          matchingIds.push(id);
+          if (!sampleRes) sampleRes = res;
+        }
+      });
+
+      if (!sampleRes || matchingIds.length === 0) {
+        showToast('Bilhete não encontrado.', 'error');
+        return;
+      }
+
+      const seatsLabel = formatSeatsLabel(matchingIds);
+      state.currentTicket = {
+        code: ticketCode,
+        name: sampleRes.name || 'Convidado',
+        email: sampleRes.email || '',
+        phone: sampleRes.phone || '',
+        payment: sampleRes.payment || 'Pendente',
+        seatsLabel,
+      };
+
+      el.ticketCodeText.textContent = ticketCode;
+      el.ticketNameText.textContent = state.currentTicket.name;
+      el.ticketEmailText.textContent = state.currentTicket.email || '—';
+      el.ticketSeatsText.textContent = seatsLabel;
+      el.ticketPaymentText.textContent = state.currentTicket.payment;
+      el.ticketPaymentText.className = state.currentTicket.payment === 'Pago'
+        ? 'font-semibold text-emerald-400 text-right'
+        : 'font-semibold text-amber-300 text-right';
+
+      el.ticketQrContainer.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(el.ticketQrContainer, {
+          text: ticketCode,
+          width: 180,
+          height: 180,
+          colorDark: '#0b0b0e',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H,
+        });
+      } else {
+        el.ticketQrContainer.innerHTML = `<p class="text-xs text-rose-600">Biblioteca QR indisponível (verifique a internet).</p>`;
+      }
+
+      el.ticketModal.classList.remove('hidden');
+    }
+
+    function buildTicketMessage(t) {
+      return `Olá ${t.name}!\n\nA tua reserva para o espetáculo da Believe Dance School está confirmada:\n• Código do bilhete: ${t.code}\n• Lugar(es): ${t.seatsLabel}\n• Estado do pagamento: ${t.payment}\n\nApresenta o QR Code ou este código na entrada.\nBelieve in Yourself!`;
+    }
+
+    // =========================================================================
+    // 7. QR SCANNER & ENTRY VALIDATION
+    // =========================================================================
+    async function startScanner() {
+      el.scannerResult.classList.add('hidden');
+      el.scannerModal.classList.remove('hidden');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        showScannerResult('error', 'Leitor de câmara indisponível. Utilize o campo manual acima.');
+        return;
+      }
+
+      if (state.scannerRunning) return;
+      try {
+        state.html5QrScanner = new Html5Qrcode('qr-reader');
+        await state.html5QrScanner.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 210, height: 210 } },
+          (decodedText) => {
+            if (state.lastScanLock) return;
+            state.lastScanLock = true;
+            validateTicketCode(decodedText.trim().toUpperCase());
+            setTimeout(() => { state.lastScanLock = false; }, 1800);
+          },
+          () => {}
+        );
+        state.scannerRunning = true;
+      } catch (err) {
+        console.warn('Câmara não iniciada:', err);
+        showScannerResult('warn', 'Não foi possível aceder à câmara. Pode validar digitando o código manualmente.');
+      }
+    }
+
+    async function stopScanner() {
+      if (state.html5QrScanner && state.scannerRunning) {
+        try {
+          await state.html5QrScanner.stop();
+          state.html5QrScanner.clear();
+        } catch (err) {
+          console.warn('Erro ao parar scanner:', err);
+        }
+      }
+      state.scannerRunning = false;
+      el.scannerModal.classList.add('hidden');
+    }
+
+    async function validateTicketCode(rawCode) {
+      const code = rawCode.trim().toUpperCase();
+      if (!code) return;
+
+      const matchingEntries = [];
+      state.reservations.forEach((res, id) => {
+        if ((res.ticketCode || '').toUpperCase() === code) {
+          matchingEntries.push({ id, res });
+        }
+      });
+
+      if (matchingEntries.length === 0) {
+        showScannerResult('error', `Código <strong>${escapeHtml(code)}</strong> não encontrado.`);
+        return;
+      }
+
+      const seatsLabel = formatSeatsLabel(matchingEntries.map(e => e.id));
+      const buyer = matchingEntries[0].res.name || 'Convidado';
+      const alreadyCheckedIn = matchingEntries.every(e => e.res.checkedIn);
+
+      if (alreadyCheckedIn) {
+        const timeStr = matchingEntries[0].res.checkedInAt
+          ? new Date(matchingEntries[0].res.checkedInAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })
+          : '';
+        showScannerResult(
+          'error',
+          `<strong>BILHETE JÁ UTILIZADO!</strong><br/>${escapeHtml(buyer)} · ${escapeHtml(seatsLabel)}${timeStr ? `<br/><span class="text-xs opacity-80">Validado às ${timeStr}</span>` : ''}`
+        );
+        return;
+      }
+
+      const now = Date.now();
+      for (const { id, res } of matchingEntries) {
+        await persistSeatUpdates([id], { ...res, checkedIn: true, checkedInAt: now });
+      }
+
+      const timeStr = new Date(now).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+      showScannerResult(
+        'success',
+        `<strong>ENTRADA VÁLIDA!</strong><br/>${escapeHtml(buyer)}<br/>Lugar(es): <strong>${escapeHtml(seatsLabel)}</strong><br/><span class="text-xs opacity-80">Registado às ${timeStr}</span>`
+      );
+      showToast(`Check-in efetuado: ${code}`);
+    }
+
+    function showScannerResult(type, html) {
+      el.scannerResult.classList.remove('hidden');
+      if (type === 'success') {
+        el.scannerResult.className = 'rounded-xl p-4 border text-sm bg-emerald-500/20 border-emerald-500/40 text-emerald-200';
+      } else if (type === 'warn') {
+        el.scannerResult.className = 'rounded-xl p-4 border text-sm bg-amber-400/20 border-amber-400/40 text-amber-200';
+      } else {
+        el.scannerResult.className = 'rounded-xl p-4 border text-sm bg-rose-500/20 border-rose-500/40 text-rose-200';
+      }
+      el.scannerResult.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 8. RENDERING THE AUDITORIUM MAP
+    // =========================================================================
+    function renderAuditorium() {
+      const isPlateia = state.activeZone === 'Plateia';
+      const rows = isPlateia ? PLATEIA_ROWS : BALCAO_ROWS;
+      const prefix = isPlateia ? 'P' : 'B';
+
+      const container = el.auditoriumContainer;
+      container.innerHTML = '';
+
+      const topBar = document.createElement('div');
+      topBar.className = 'auditorium-grid w-full mb-3';
+      if (isPlateia) {
+        topBar.innerHTML = `
+          <div style="grid-column: 10 / 21;" class="w-full py-1.5 px-3 rounded-lg bg-obsidian-800 border border-gold-500/30 text-gold-200 text-[11px] font-bold tracking-widest text-center uppercase">
+            RÉGIE
+          </div>
+          <div style="grid-column: 22 / 30;" class="w-full py-1.5 px-3 rounded-lg bg-obsidian-850 text-slate-300 border border-obsidian-700 text-[11px] font-bold tracking-widest text-center uppercase">
+            ENTRADA
+          </div>
+        `;
+      } else {
+        topBar.innerHTML = `
+          <div style="grid-column: 12 / 28;" class="w-full py-1.5 px-3 rounded-lg bg-obsidian-850 text-slate-300 border border-obsidian-700 text-[11px] font-bold tracking-widest text-center uppercase">
+            ENTRADA / SAÍDA
+          </div>
+        `;
+      }
+      container.appendChild(topBar);
+
+      rows.forEach(({ row, seats }) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = 'auditorium-grid';
+
+        const leftLabel = document.createElement('div');
+        leftLabel.style.gridColumn = '1';
+        leftLabel.className = 'text-xs font-extrabold text-gold-400/80 text-center w-full';
+        leftLabel.textContent = row;
+        rowEl.appendChild(leftLabel);
+
+        seats.forEach(({ col, num }) => {
+          const seatId = `${prefix}-${row}-${num}`;
+          const res = state.reservations.get(seatId);
+          const status = res ? res.status : 'free';
+          const isSelected = state.isAdmin && state.selectedSeats.has(seatId);
+          const isMatch = state.isAdmin && state.searchMatches.has(seatId);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.seatId = seatId;
+          btn.style.gridColumn = String(col + 1);
+
+          let colorClasses = '';
+          if (status === 'occupied') {
+            colorClasses = 'bg-rose-500 hover:bg-rose-400 text-white border-rose-600/50';
+          } else if (status === 'prereserved') {
+            colorClasses = 'bg-amber-400 hover:bg-amber-300 text-obsidian-950 border-amber-500/50';
+          } else {
+            colorClasses = 'bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 border-emerald-600/40';
+          }
+
+          const selectedClasses = isSelected
+            ? 'ring-2 ring-white ring-offset-1 ring-offset-obsidian-950 scale-110 z-10 !bg-gold-400 !text-obsidian-950'
+            : '';
+
+          const matchClasses = isMatch ? 'seat-search-match' : '';
+
+          btn.className = `w-[26px] h-[26px] rounded-md text-[10px] font-bold border shadow-xs flex items-center justify-center transition-transform duration-100 cursor-pointer ${colorClasses} ${selectedClasses} ${matchClasses}`;
+          btn.textContent = num;
+
+          if (state.isAdmin && res) {
+            btn.title = `Fila ${row}, Lugar ${num} — ${statusLabel(status)} (${res.name || 'Sem nome'}${res.ticketCode ? ' · ' + res.ticketCode : ''})`;
+          } else {
+            btn.title = `Fila ${row}, Lugar ${num} — ${statusLabel(status)}`;
+          }
+
+          btn.addEventListener('click', () => handleSeatClick(seatId));
+          rowEl.appendChild(btn);
+        });
+
+        const rightLabel = document.createElement('div');
+        rightLabel.style.gridColumn = '38';
+        rightLabel.className = 'text-xs font-extrabold text-gold-400/80 text-center w-full';
+        rightLabel.textContent = row;
+        rowEl.appendChild(rightLabel);
+
+        container.appendChild(rowEl);
+      });
+
+      const bottomBar = document.createElement('div');
+      bottomBar.className = 'auditorium-grid w-full mt-5';
+      if (isPlateia) {
+        bottomBar.innerHTML = `
+          <div style="grid-column: 6 / 34;" class="w-full py-3.5 px-6 stage-curve bg-gradient-to-b from-obsidian-800 to-obsidian-900 text-gold-300 border-t-4 border-gold-400 shadow-lg text-sm font-display font-bold tracking-[0.35em] text-center uppercase">
+            PALCO
+          </div>
+        `;
+      } else {
+        bottomBar.innerHTML = `
+          <div style="grid-column: 4 / 36;" class="w-full py-2.5 px-6 rounded-xl bg-obsidian-850 text-gold-200 border-t-2 border-gold-400/80 shadow-sm text-xs font-bold tracking-[0.2em] text-center uppercase">
+            BALCÃO — Frente / Vista para o Palco
+          </div>
+        `;
+      }
+      container.appendChild(bottomBar);
+    }
+
+    // =========================================================================
+    // 9. DRAG-TO-SELECT (ADMIN MODE)
+    // =========================================================================
+    function clearDragPreview() {
+      el.auditoriumContainer.querySelectorAll('.seat-drag-preview').forEach(node => {
+        node.classList.remove('seat-drag-preview');
+      });
+      state.dragPreviewIds.clear();
+    }
+
+    function onMapPointerDown(e) {
+      if (!state.isAdmin || e.button !== 0) return;
+
+      const rect = el.mapViewport.getBoundingClientRect();
+      state.isDragging = true;
+      state.dragMoved = false;
+      state.dragStartClientX = e.clientX;
+      state.dragStartClientY = e.clientY;
+      state.dragStartX = e.clientX - rect.left + el.mapViewport.scrollLeft;
+      state.dragStartY = e.clientY - rect.top + el.mapViewport.scrollTop;
+      state.dragPreviewIds.clear();
+    }
+
+    function onMapPointerMove(e) {
+      if (!state.isDragging) return;
+
+      const dx = e.clientX - state.dragStartClientX;
+      const dy = e.clientY - state.dragStartClientY;
+
+      if (!state.dragMoved && Math.hypot(dx, dy) < 6) return;
+      state.dragMoved = true;
+
+      const rect = el.mapViewport.getBoundingClientRect();
+      const curX = e.clientX - rect.left + el.mapViewport.scrollLeft;
+      const curY = e.clientY - rect.top + el.mapViewport.scrollTop;
+
+      const left = Math.min(state.dragStartX, curX);
+      const top = Math.min(state.dragStartY, curY);
+      const width = Math.abs(curX - state.dragStartX);
+      const height = Math.abs(curY - state.dragStartY);
+
+      el.dragBox.style.left = `${left}px`;
+      el.dragBox.style.top = `${top}px`;
+      el.dragBox.style.width = `${width}px`;
+      el.dragBox.style.height = `${height}px`;
+      el.dragBox.classList.remove('hidden');
+
+      const boxLeft = Math.min(state.dragStartClientX, e.clientX);
+      const boxRight = Math.max(state.dragStartClientX, e.clientX);
+      const boxTop = Math.min(state.dragStartClientY, e.clientY);
+      const boxBottom = Math.max(state.dragStartClientY, e.clientY);
+
+      state.dragPreviewIds.clear();
+      const buttons = el.auditoriumContainer.querySelectorAll('button[data-seat-id]');
+      buttons.forEach(btn => {
+        const b = btn.getBoundingClientRect();
+        const intersects = !(b.right < boxLeft || b.left > boxRight || b.bottom < boxTop || b.top > boxBottom);
+        if (intersects) {
+          state.dragPreviewIds.add(btn.dataset.seatId);
+          btn.classList.add('seat-drag-preview');
+        } else {
+          btn.classList.remove('seat-drag-preview');
+        }
+      });
+    }
+
+    function onMapPointerUp(e) {
+      if (!state.isDragging) return;
+      state.isDragging = false;
+      el.dragBox.classList.add('hidden');
+
+      if (state.dragMoved) {
+        state.suppressNextClick = true;
+        setTimeout(() => { state.suppressNextClick = false; }, 0);
+
+        const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+        if (!additive) {
+          state.selectedSeats.clear();
+        }
+        state.dragPreviewIds.forEach(id => state.selectedSeats.add(id));
+
+        clearDragPreview();
+        updateSelectedPanel();
+        renderAuditorium();
+      } else {
+        clearDragPreview();
+      }
+    }
+
+    // =========================================================================
+    // 10. STATS & UI UPDATES
+    // =========================================================================
+    function updateStats() {
+      const total = ALL_SEATS.size;
+      let occupied = 0;
+      let prereserved = 0;
+      let plateiaFree = 0;
+      let balcaoFree = 0;
+
+      ALL_SEATS.forEach((seat, id) => {
+        const res = state.reservations.get(id);
+        const st = res ? res.status : 'free';
+        if (st === 'occupied') occupied++;
+        else if (st === 'prereserved') prereserved++;
+        else {
+          if (seat.zone === 'Plateia') plateiaFree++;
+          else balcaoFree++;
+        }
+      });
+
+      const free = total - occupied - prereserved;
+      const pct = Math.round(((occupied + prereserved) / total) * 100);
+
+      el.statTotal.textContent = total;
+      el.statFree.textContent = free;
+      el.statPrereserved.textContent = prereserved;
+      el.statOccupied.textContent = occupied;
+      el.statPercent.textContent = `${pct}%`;
+
+      el.badgePlateia.textContent = `${plateiaFree}/371 livres`;
+      el.badgeBalcao.textContent = `${balcaoFree}/172 livres`;
+    }
+
+    function updateSelectedPanel() {
+      const count = state.selectedSeats.size;
+      el.selectedCountBadge.textContent = count;
+      el.btnSaveReservation.disabled = count === 0;
+
+      if (count === 0) {
+        el.selectedSeatsList.innerHTML = `<span class="text-xs text-slate-500 italic">Nenhum lugar selecionado.</span>`;
+        return;
+      }
+
+      const sortedIds = Array.from(state.selectedSeats).sort();
+      el.selectedSeatsList.innerHTML = '';
+      sortedIds.forEach(id => {
+        const seat = ALL_SEATS.get(id);
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gold-500/20 border border-gold-500/35 text-gold-200 text-xs font-semibold';
+        chip.innerHTML = `
+          <span>${seat.row}-${seat.num}</span>
+          <button type="button" class="hover:text-rose-400 cursor-pointer" title="Remover">&times;</button>
+        `;
+        chip.querySelector('button').addEventListener('click', () => {
+          state.selectedSeats.delete(id);
+          updateSelectedPanel();
+          renderAuditorium();
+        });
+        el.selectedSeatsList.appendChild(chip);
+      });
+
+      if (count === 1) {
+        const onlyId = sortedIds[0];
+        const res = state.reservations.get(onlyId);
+        if (res) {
+          el.formStatus.value = res.status;
+          el.formName.value = res.name || '';
+          el.formEmail.value = res.email || '';
+          el.formPhone.value = res.phone || '';
+          el.formPayment.value = res.payment || 'Pendente';
+          el.formNotes.value = res.notes || '';
+        } else {
+          el.formStatus.value = 'occupied';
+          el.formName.value = '';
+          el.formEmail.value = '';
+          el.formPhone.value = '';
+          el.formPayment.value = 'Pago';
+          el.formNotes.value = '';
+        }
+        toggleBuyerFields();
+      }
+    }
+
+    function toggleBuyerFields() {
+      const isFree = el.formStatus.value === 'free';
+      el.buyerFields.classList.toggle('opacity-40', isFree);
+      el.buyerFields.classList.toggle('pointer-events-none', isFree);
+      el.btnSaveReservation.textContent = isFree ? 'Libertar Lugares' : 'Guardar e Gerar Bilhete';
+    }
+
+    function refreshAllViews() {
+      updateStats();
+      renderAuditorium();
+      if (state.isAdmin) {
+        updateSelectedPanel();
+        if (!el.listModal.classList.contains('hidden')) {
+          renderReservationsTable();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 11. INTERACTIONS
+    // =========================================================================
+    function handleSeatClick(seatId) {
+      if (state.suppressNextClick) return;
+      if (state.isAdmin) {
+        if (state.selectedSeats.has(seatId)) {
+          state.selectedSeats.delete(seatId);
+        } else {
+          state.selectedSeats.add(seatId);
+        }
+        updateSelectedPanel();
+        renderAuditorium();
+      } else {
+        openPublicSeatModal(seatId);
+      }
+    }
+
+    function openPublicSeatModal(seatId) {
+      const seat = ALL_SEATS.get(seatId);
+      const res = state.reservations.get(seatId);
+      const status = res ? res.status : 'free';
+
+      el.pubSeatZone.textContent = seat.zone;
+      el.pubSeatTitle.textContent = `Fila ${seat.row} · Lugar ${seat.num}`;
+
+      if (status === 'occupied') {
+        el.pubSeatStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+        el.pubSeatStatusBadge.textContent = 'Ocupado (Vendido)';
+        el.pubSeatMessage.textContent = 'Este lugar já se encontra reservado. Por favor, escolha um lugar assinalado a verde.';
+      } else if (status === 'prereserved') {
+        el.pubSeatStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30';
+        el.pubSeatStatusBadge.textContent = 'Pré-reservado';
+        el.pubSeatMessage.textContent = 'Este lugar encontra-se temporariamente pré-reservado. Confirme a disponibilidade junto da secretaria.';
+      } else {
+        el.pubSeatStatusBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        el.pubSeatStatusBadge.textContent = 'Livre';
+        el.pubSeatMessage.textContent = 'Este lugar encontra-se disponível! Indique a fila e o número na secretaria para efetuar a compra do bilhete.';
+      }
+
+      el.publicModal.classList.remove('hidden');
+    }
+
+    function switchZone(zone) {
+      state.activeZone = zone;
+      const isPlateia = zone === 'Plateia';
+
+      el.tabPlateia.className = isPlateia
+        ? 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 gold-gradient-btn shadow cursor-pointer'
+        : 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:bg-obsidian-800 cursor-pointer';
+
+      el.tabBalcao.className = !isPlateia
+        ? 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 gold-gradient-btn shadow cursor-pointer'
+        : 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition flex items-center justify-center gap-2 text-slate-300 hover:bg-obsidian-800 cursor-pointer';
+
+      el.badgePlateia.className = isPlateia
+        ? 'text-xs px-2 py-0.5 rounded-full bg-obsidian-950/20 text-obsidian-950 font-bold'
+        : 'text-xs px-2 py-0.5 rounded-full bg-obsidian-800 text-slate-300';
+
+      el.badgeBalcao.className = !isPlateia
+        ? 'text-xs px-2 py-0.5 rounded-full bg-obsidian-950/20 text-obsidian-950 font-bold'
+        : 'text-xs px-2 py-0.5 rounded-full bg-obsidian-800 text-slate-300';
+
+      renderAuditorium();
+    }
+
+    function applyZoom(newZoom) {
+      state.zoom = Math.max(0.45, Math.min(1.5, newZoom));
+      el.mapZoomWrapper.style.transform = `scale(${state.zoom})`;
+      el.zoomLabel.textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    function fitMapToViewport() {
+      const viewportWidth = el.mapViewport.clientWidth - 40;
+      if (viewportWidth <= 0) return;
+      const naturalWidth = 1150;
+      const ideal = Math.min(1, Math.max(0.45, viewportWidth / naturalWidth));
+      applyZoom(Number(ideal.toFixed(2)));
+    }
+
+    // =========================================================================
+    // 12. ADMIN MODE, SEARCH, TABLE & CSV
+    // =========================================================================
+    function setAdminMode(enabled) {
+      state.isAdmin = enabled;
+      state.selectedSeats.clear();
+      state.searchMatches.clear();
+      el.searchInput.value = '';
+      el.searchFeedback.classList.add('hidden');
+      el.btnClearSearch.classList.add('hidden');
+
+      el.adminToolbar.classList.toggle('hidden', !enabled);
+      el.adminPanel.classList.toggle('hidden', !enabled);
+      el.legendSelected.classList.toggle('hidden', !enabled);
+
+      if (enabled) {
+        el.btnAdminText.textContent = 'Sair do Admin';
+        el.btnAdminToggle.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition cursor-pointer';
+        el.modePill.innerHTML = `<span class="w-2 h-2 rounded-full bg-gold-400"></span><span>Modo Administrador</span>`;
+        el.mapHintText.textContent = 'Modo Admin: clique ou arraste uma caixa para selecionar vários lugares (use Shift/Ctrl para somar à seleção).';
+      } else {
+        el.btnAdminText.textContent = 'Modo Admin';
+        el.btnAdminToggle.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold gold-gradient-btn shadow-sm transition cursor-pointer';
+        el.modePill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>Vista Pública</span>`;
+        el.mapHintText.textContent = 'Clique num lugar para consultar a sua disponibilidade. Deslize horizontalmente se estiver no telemóvel.';
+      }
+
+      refreshAllViews();
+      setTimeout(fitMapToViewport, 50);
+    }
+
+    function runAdminSearch(query) {
+      const q = query.trim().toLowerCase();
+      state.searchQuery = q;
+      state.searchMatches.clear();
+
+      el.btnClearSearch.classList.toggle('hidden', !q);
+
+      if (!q) {
+        el.searchFeedback.classList.add('hidden');
+        renderAuditorium();
+        return;
+      }
+
+      let plateiaHits = 0;
+      let balcaoHits = 0;
+
+      ALL_SEATS.forEach((seat, id) => {
+        const res = state.reservations.get(id);
+        const seatCode = `${seat.row}-${seat.num}`.toLowerCase();
+        const seatCodeAlt = `${seat.row}${seat.num}`.toLowerCase();
+        const nameMatch = res && res.name && res.name.toLowerCase().includes(q);
+        const emailMatch = res && res.email && res.email.toLowerCase().includes(q);
+        const phoneMatch = res && res.phone && res.phone.toLowerCase().includes(q);
+        const ticketMatch = res && res.ticketCode && res.ticketCode.toLowerCase().includes(q);
+        const codeMatch = seatCode === q || seatCodeAlt === q || id.toLowerCase() === q;
+
+        if (nameMatch || emailMatch || phoneMatch || ticketMatch || codeMatch) {
+          state.searchMatches.add(id);
+          if (seat.zone === 'Plateia') plateiaHits++;
+          else balcaoHits++;
+        }
+      });
+
+      el.searchFeedback.classList.remove('hidden');
+      const totalHits = state.searchMatches.size;
+      if (totalHits === 0) {
+        el.searchFeedbackText.textContent = 'Nenhum resultado encontrado.';
+        el.btnJumpSearchZone.classList.add('hidden');
+      } else {
+        el.searchFeedbackText.textContent = `${totalHits} lugar(es) encontrado(s) (Plateia: ${plateiaHits}, Balcão: ${balcaoHits})`;
+        const otherZoneHasHits =
+          (state.activeZone === 'Plateia' && plateiaHits === 0 && balcaoHits > 0) ||
+          (state.activeZone === 'Balcão' && balcaoHits === 0 && plateiaHits > 0);
+        el.btnJumpSearchZone.classList.toggle('hidden', !otherZoneHasHits);
+      }
+
+      renderAuditorium();
+    }
+
+    function getFilteredReservations() {
+      const q = el.listFilterSearch.value.trim().toLowerCase();
+      const zoneFilter = el.listFilterZone.value;
+      const statusFilter = el.listFilterStatus.value;
+      const paymentFilter = el.listFilterPayment.value;
+
+      const items = [];
+      state.reservations.forEach((res, id) => {
+        const seat = ALL_SEATS.get(id);
+        if (!seat) return;
+        if (zoneFilter !== 'all' && seat.zone !== zoneFilter) return;
+        if (statusFilter !== 'all' && res.status !== statusFilter) return;
+        if (paymentFilter !== 'all' && res.payment !== paymentFilter) return;
+
+        if (q) {
+          const haystack = `${seat.zone} ${seat.row}-${seat.num} ${res.ticketCode || ''} ${res.name || ''} ${res.email || ''} ${res.phone || ''} ${res.notes || ''}`.toLowerCase();
+          if (!haystack.includes(q)) return;
+        }
+        items.push({ id, seat, res });
+      });
+
+      items.sort((a, b) => {
+        if (a.seat.zone !== b.seat.zone) return a.seat.zone.localeCompare(b.seat.zone);
+        if (a.seat.row !== b.seat.row) return a.seat.row.localeCompare(b.seat.row);
+        return a.seat.num - b.seat.num;
+      });
+      return items;
+    }
+
+    function renderReservationsTable() {
+      const items = getFilteredReservations();
+      el.listSummaryText.textContent = `${items.length} reserva(s) apresentada(s) de ${state.reservations.size} no total`;
+      el.tableBody.innerHTML = '';
+
+      if (items.length === 0) {
+        el.tableBody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-500 text-sm">
+              Nenhuma reserva encontrada com os filtros selecionados.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      items.forEach(({ id, seat, res }) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-obsidian-850/80';
+
+        const payBadge = res.payment === 'Pago'
+          ? '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300">Pago</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-obsidian-700 text-slate-300">Pendente</span>';
+
+        const checkinBadge = res.checkedIn
+          ? `<button type="button" class="btn-toggle-checkin px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 cursor-pointer" title="Clique para anular entrada">Entrou</button>`
+          : `<button type="button" class="btn-toggle-checkin px-2 py-0.5 rounded-full text-xs font-semibold bg-obsidian-800 text-slate-400 border border-obsidian-700 hover:text-gold-300 cursor-pointer" title="Clique para marcar entrada">Pendente</button>`;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-bold text-gold-200 whitespace-nowrap">${seat.zone} · ${seat.row}-${seat.num}</td>
+          <td class="py-2.5 px-4 font-mono text-xs text-gold-300 whitespace-nowrap">${escapeHtml(res.ticketCode || '—')}</td>
+          <td class="py-2.5 px-4 font-medium text-slate-100">${escapeHtml(res.name || '—')}</td>
+          <td class="py-2.5 px-4 text-xs text-slate-300">
+            <div>${escapeHtml(res.email || '—')}</div>
+            <div class="text-slate-500">${escapeHtml(res.phone || '')}</div>
+          </td>
+          <td class="py-2.5 px-4 whitespace-nowrap">${payBadge}</td>
+          <td class="py-2.5 px-4 whitespace-nowrap">${checkinBadge}</td>
+          <td class="py-2.5 px-4 text-right whitespace-nowrap no-print">
+            ${res.ticketCode ? `<button type="button" class="btn-qr-row text-xs font-semibold text-emerald-400 hover:text-emerald-300 mr-2.5 cursor-pointer">QR</button>` : ''}
+            <button type="button" class="btn-edit-row text-xs font-semibold text-gold-300 hover:text-gold-200 mr-2.5 cursor-pointer">Editar</button>
+            <button type="button" class="btn-release-row text-xs font-semibold text-rose-400 hover:text-rose-300 cursor-pointer">Libertar</button>
+          </td>
+        `;
+
+        const qrBtn = tr.querySelector('.btn-qr-row');
+        if (qrBtn) {
+          qrBtn.addEventListener('click', () => openTicketModal(res.ticketCode));
+        }
+
+        tr.querySelector('.btn-toggle-checkin').addEventListener('click', async () => {
+          const next = !res.checkedIn;
+          await persistSeatUpdates([id], { ...res, checkedIn: next, checkedInAt: next ? Date.now() : null });
+          showToast(next ? `Entrada validada (${seat.row}-${seat.num}).` : `Check-in anulado (${seat.row}-${seat.num}).`);
+        });
+
+        tr.querySelector('.btn-edit-row').addEventListener('click', () => {
+          el.listModal.classList.add('hidden');
+          switchZone(seat.zone);
+          state.selectedSeats.clear();
+          state.selectedSeats.add(id);
+          updateSelectedPanel();
+          renderAuditorium();
+        });
+
+        tr.querySelector('.btn-release-row').addEventListener('click', async () => {
+          await persistSeatUpdates([id], { status: 'free' });
+          showToast(`Lugar ${seat.row}-${seat.num} libertado.`, 'success');
+        });
+
+        el.tableBody.appendChild(tr);
+      });
+    }
+
+    function exportReservationsCSV() {
+      const items = getFilteredReservations();
+      const headers = ['Zona', 'Fila', 'Lugar', 'Codigo', 'Estado', 'Comprador/Aluno', 'Email', 'Telemovel', 'Pagamento', 'Entrada', 'Notas'];
+      const rows = items.map(({ seat, res }) => [
+        seat.zone,
+        seat.row,
+        seat.num,
+        res.ticketCode || '',
+        statusLabel(res.status),
+        res.name || '',
+        res.email || '',
+        res.phone || '',
+        res.payment || '',
+        res.checkedIn ? 'Sim' : 'Nao',
+        res.notes || '',
+      ]);
+
+      const csvContent = [headers, ...rows]
+        .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(';'))
+        .join('\n');
+
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `believe_reservas_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Ficheiro CSV exportado com sucesso!', 'success');
+    }
+
+    // =========================================================================
+    // 13. UTILITIES
+    // =========================================================================
+    function statusLabel(status) {
+      if (status === 'occupied') return 'Ocupado (Vendido)';
+      if (status === 'prereserved') return 'Pré-reservado';
+      return 'Livre';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      el.toastMessage.textContent = message;
+      el.toastDot.className = type === 'error'
+        ? 'w-2.5 h-2.5 rounded-full bg-rose-400'
+        : 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+      el.toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.add('hidden'), 3200);
+    }
+
+    function printElement(targetEl) {
+      el.printArea.classList.remove('print-active');
+      el.ticketPrintArea.classList.remove('print-active');
+      targetEl.classList.add('print-active');
+      window.print();
+      setTimeout(() => targetEl.classList.remove('print-active'), 500);
+    }
+
+    // =========================================================================
+    // 14. EVENT LISTENERS
+    // =========================================================================
+    el.btnEnterReservations.addEventListener('click', showAppView);
+    el.btnBackHome.addEventListener('click', showWelcomeView);
+    el.btnWelcomeAdmin.addEventListener('click', () => {
+      showAppView();
+      if (!state.isAdmin) {
+        el.passwordInput.value = '';
+        el.loginError.classList.add('hidden');
+        el.loginModal.classList.remove('hidden');
+        setTimeout(() => el.passwordInput.focus(), 50);
+      }
+    });
+
+    el.tabPlateia.addEventListener('click', () => switchZone('Plateia'));
+    el.tabBalcao.addEventListener('click', () => switchZone('Balcão'));
+
+    el.btnZoomIn.addEventListener('click', () => applyZoom(state.zoom + 0.1));
+    el.btnZoomOut.addEventListener('click', () => applyZoom(state.zoom - 0.1));
+    el.btnZoomFit.addEventListener('click', fitMapToViewport);
+
+    el.mapViewport.addEventListener('mousedown', onMapPointerDown);
+    window.addEventListener('mousemove', onMapPointerMove);
+    window.addEventListener('mouseup', onMapPointerUp);
+
+    el.btnClosePublicModal.addEventListener('click', () => el.publicModal.classList.add('hidden'));
+    el.btnOkPublicModal.addEventListener('click', () => el.publicModal.classList.add('hidden'));
+    el.publicModal.addEventListener('click', (e) => {
+      if (e.target === el.publicModal) el.publicModal.classList.add('hidden');
+    });
+
+    el.btnAdminToggle.addEventListener('click', () => {
+      if (state.isAdmin) {
+        setAdminMode(false);
+        showToast('Saiu do Modo Administrador.');
+      } else {
+        el.passwordInput.value = '';
+        el.loginError.classList.add('hidden');
+        el.loginModal.classList.remove('hidden');
+        setTimeout(() => el.passwordInput.focus(), 50);
+      }
+    });
+
+    el.btnCloseLoginModal.addEventListener('click', () => el.loginModal.classList.add('hidden'));
+    el.btnCancelLogin.addEventListener('click', () => el.loginModal.classList.add('hidden'));
+    el.loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (el.passwordInput.value === ADMIN_PASSWORD) {
+        el.loginModal.classList.add('hidden');
+        setAdminMode(true);
+        showToast('Bem-vindo ao Modo Administrador!');
+      } else {
+        el.loginError.classList.remove('hidden');
+        el.passwordInput.select();
+      }
+    });
+
+    el.formStatus.addEventListener('change', toggleBuyerFields);
+    el.btnClearSelection.addEventListener('click', () => {
+      state.selectedSeats.clear();
+      updateSelectedPanel();
+      renderAuditorium();
+    });
+
+    el.adminForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const seatIds = Array.from(state.selectedSeats);
+      if (seatIds.length === 0) return;
+
+      const status = el.formStatus.value;
+      const existingSingle = seatIds.length === 1 ? state.reservations.get(seatIds[0]) : null;
+      const ticketCode = status === 'free'
+        ? ''
+        : (existingSingle && existingSingle.ticketCode ? existingSingle.ticketCode : generateTicketCode());
+
+      const payload = {
+        status,
+        name: el.formName.value.trim(),
+        email: el.formEmail.value.trim(),
+        phone: el.formPhone.value.trim(),
+        payment: el.formPayment.value,
+        notes: el.formNotes.value.trim(),
+        ticketCode,
+        checkedIn: existingSingle ? Boolean(existingSingle.checkedIn) : false,
+        checkedInAt: existingSingle ? (existingSingle.checkedInAt || null) : null,
+      };
+
+      await persistSeatUpdates(seatIds, payload);
+      state.selectedSeats.clear();
+      updateSelectedPanel();
+      renderAuditorium();
+
+      if (status === 'free') {
+        showToast(`${seatIds.length} lugar(es) libertado(s).`, 'success');
+      } else {
+        showToast(`Reserva guardada! Código: ${ticketCode}`, 'success');
+        openTicketModal(ticketCode);
+      }
+    });
+
+    // Ticket modal listeners
+    el.btnCloseTicketModal.addEventListener('click', () => el.ticketModal.classList.add('hidden'));
+    el.ticketModal.addEventListener('click', (e) => {
+      if (e.target === el.ticketModal) el.ticketModal.classList.add('hidden');
+    });
+
+    el.btnDownloadQr.addEventListener('click', () => {
+      if (!state.currentTicket) return;
+      const canvas = el.ticketQrContainer.querySelector('canvas');
+      const img = el.ticketQrContainer.querySelector('img');
+      const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+      if (!dataUrl) {
+        showToast('Não foi possível exportar o QR Code.', 'error');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `bilhete_${state.currentTicket.code}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('QR Code descarregado!');
+    });
+
+    el.btnCopyTicketMsg.addEventListener('click', async () => {
+      if (!state.currentTicket) return;
+      const msg = buildTicketMessage(state.currentTicket);
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast('Mensagem copiada para colar no WhatsApp!');
+      } catch {
+        showToast('Não foi possível copiar automaticamente.', 'error');
+      }
+    });
+
+    el.btnPrintTicket.addEventListener('click', () => printElement(el.ticketPrintArea));
+
+    el.btnMailtoTicket.addEventListener('click', () => {
+      if (!state.currentTicket) return;
+      const t = state.currentTicket;
+      const subject = encodeURIComponent(`Bilhete Espetáculo Believe Dance School — ${t.code}`);
+      const body = encodeURIComponent(buildTicketMessage(t));
+      window.location.href = `mailto:${encodeURIComponent(t.email)}?subject=${subject}&body=${body}`;
+    });
+
+    // Scanner modal listeners
+    el.btnOpenScanner.addEventListener('click', startScanner);
+    el.btnCloseScannerModal.addEventListener('click', stopScanner);
+    el.manualCodeForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      validateTicketCode(el.manualCodeInput.value);
+      el.manualCodeInput.value = '';
+    });
+
+    // Search
+    el.searchInput.addEventListener('input', (e) => runAdminSearch(e.target.value));
+    el.btnClearSearch.addEventListener('click', () => {
+      el.searchInput.value = '';
+      runAdminSearch('');
+    });
+    el.btnJumpSearchZone.addEventListener('click', () => {
+      switchZone(state.activeZone === 'Plateia' ? 'Balcão' : 'Plateia');
+      runAdminSearch(el.searchInput.value);
+    });
+
+    // Reservations list modal
+    el.btnOpenList.addEventListener('click', () => {
+      renderReservationsTable();
+      el.listModal.classList.remove('hidden');
+    });
+    el.btnCloseListModal.addEventListener('click', () => el.listModal.classList.add('hidden'));
+    el.listFilterSearch.addEventListener('input', renderReservationsTable);
+    el.listFilterZone.addEventListener('change', renderReservationsTable);
+    el.listFilterStatus.addEventListener('change', renderReservationsTable);
+    el.listFilterPayment.addEventListener('change', renderReservationsTable);
+    el.btnExportCsv.addEventListener('click', exportReservationsCSV);
+    el.btnPrintList.addEventListener('click', () => printElement(el.printArea));
+
+    window.addEventListener('load', () => {
+      initFirebase();
+    });
+    window.addEventListener('resize', () => {
+      if (!el.appView.classList.contains('hidden')) {
+        fitMapToViewport();
+      }
+    });
+  </script>
+</body>
+</html>
