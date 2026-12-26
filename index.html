@@ -180,12 +180,12 @@
 
     <div class="relative z-10 max-w-2xl w-full text-center flex flex-col items-center gap-6">
       <div class="w-48 h-48 sm:w-60 sm:h-60 rounded-full p-2 bg-gradient-to-b from-gold-500/30 to-transparent flex items-center justify-center shadow-2xl shadow-gold-500/10">
-        <div class="relative w-full h-full rounded-full bg-obsidian-950 border border-gold-500/25 overflow-hidden flex items-center justify-center">
+        <div class="relative w-full h-full rounded-full bg-obsidian-950 border border-gold-500/25 flex items-center justify-center p-4">
           <img
             src="logo.png"
             alt="Believe Dance School"
-            class="w-full h-full object-contain scale-75"
-            onerror="this.style.display='none'; document.getElementById('logo-fallback').classList.remove('hidden');"
+            class="w-full h-full object-contain"
+            onerror="this.src='logo.jpg'; this.onerror=() => { this.style.display='none'; document.getElementById('logo-fallback').classList.remove('hidden'); }"
           />
           <div id="logo-fallback" class="hidden absolute inset-0 rounded-full bg-obsidian-900 border border-gold-500/40 flex items-center justify-center">
             <span class="font-display text-6xl font-bold gold-gradient-text">B</span>
@@ -247,7 +247,7 @@
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <button id="btn-back-home" type="button" class="flex items-center gap-3 text-left group cursor-pointer" title="Voltar à página inicial">
           <div class="w-11 h-11 rounded-xl bg-obsidian-950 border border-gold-500/35 flex items-center justify-center overflow-hidden shrink-0 group-hover:border-gold-400 transition">
-            <img src="logo.jpg" alt="Believe" class="w-full h-full object-contain p-0.5" />
+            <img src="logo.png" alt="Believe" class="w-full h-full object-contain p-0.5" onerror="this.src='logo.jpg';" />
           </div>
           <div>
             <h1 class="font-display text-sm sm:text-base font-bold gold-gradient-text tracking-wide leading-tight">Believe Dance School</h1>
@@ -546,7 +546,7 @@
       <div class="flex items-start justify-between mb-4">
         <div class="flex items-center gap-3">
           <div id="ticket-logo-wrap" class="hidden w-11 h-11 rounded-full bg-obsidian-950 border border-gold-500/35 overflow-hidden shrink-0">
-            <img src="logo.jpg" alt="Believe" class="w-full h-full object-contain p-0.5" onerror="this.parentElement.classList.add('hidden');" />
+            <img src="logo.png" alt="Believe" class="w-full h-full object-contain p-0.5" onerror="this.src='logo.jpg'; this.onerror=() => { this.parentElement.classList.add('hidden'); }" />
           </div>
           <div>
             <p class="text-[11px] uppercase tracking-[0.25em] text-gold-400 font-semibold">Believe Dance School</p>
