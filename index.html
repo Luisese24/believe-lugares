@@ -530,8 +530,6 @@
           <p id="admin-login-error" class="hidden text-xs text-rose-400 font-medium mt-1.5">Palavra-passe incorreta. Tente novamente.</p>
         </div>
 
-        <p class="text-[11px] text-slate-500">Dica para teste: <code class="bg-obsidian-950 px-1.5 py-0.5 rounded text-gold-300 font-mono">danca2026</code></p>
-
         <div class="flex gap-2 pt-1">
           <button id="btn-cancel-login" type="button" class="flex-1 py-2.5 rounded-xl border border-obsidian-700 text-slate-300 text-sm font-semibold hover:bg-obsidian-800 cursor-pointer">Cancelar</button>
           <button type="submit" class="flex-1 py-2.5 rounded-xl gold-gradient-btn text-sm font-bold shadow-sm cursor-pointer">Entrar</button>
@@ -540,13 +538,18 @@
     </div>
   </div>
 
-  <!-- 3. Digital Ticket / QR Code Modal -->
+  <!-- 3. Digital Ticket / QR Code Modal (Admin & Public Client View) -->
   <div id="ticket-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
     <div id="ticket-print-area" class="bg-obsidian-900 rounded-2xl shadow-2xl max-w-md w-full p-6 border border-gold-500/40">
       <div class="flex items-start justify-between mb-4">
-        <div>
-          <p class="text-[11px] uppercase tracking-[0.25em] text-gold-400 font-semibold">Believe Dance School</p>
-          <h3 class="font-display text-xl font-bold gold-gradient-text">Bilhete Digital</h3>
+        <div class="flex items-center gap-3">
+          <div id="ticket-logo-wrap" class="hidden w-11 h-11 rounded-full bg-obsidian-950 border border-gold-500/35 overflow-hidden shrink-0">
+            <img src="logo.jpg" alt="Believe" class="w-full h-full object-contain p-0.5" onerror="this.parentElement.classList.add('hidden');" />
+          </div>
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.25em] text-gold-400 font-semibold">Believe Dance School</p>
+            <h3 class="font-display text-xl font-bold gold-gradient-text">Bilhete Digital</h3>
+          </div>
         </div>
         <button id="btn-close-ticket-modal" type="button" class="no-print p-1.5 rounded-lg text-slate-400 hover:text-gold-300 hover:bg-obsidian-800 cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -581,7 +584,7 @@
       </div>
 
       <!-- Actions -->
-      <div class="grid grid-cols-2 gap-2 no-print">
+      <div id="ticket-actions-grid" class="grid grid-cols-2 gap-2 no-print">
         <button id="btn-download-qr" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-gold-200 cursor-pointer">
           Descarregar QR
         </button>
@@ -866,6 +869,7 @@
       // Ticket Modal
       ticketModal: document.getElementById('ticket-modal'),
       ticketPrintArea: document.getElementById('ticket-print-area'),
+      ticketLogoWrap: document.getElementById('ticket-logo-wrap'),
       ticketQrContainer: document.getElementById('ticket-qr-container'),
       ticketCodeText: document.getElementById('ticket-code-text'),
       ticketNameText: document.getElementById('ticket-name-text'),
@@ -1096,6 +1100,23 @@
         seatsLabel,
       };
 
+      // Modo de cliente: esconde o fundo e botões de administração quando acedido via ?bilhete=...
+      const isPublicTicketView = Boolean(pendingUrlTicketCode) && !state.isAdmin;
+      el.btnWhatsappTicket.classList.toggle('hidden', isPublicTicketView);
+      el.btnMailtoTicket.classList.toggle('hidden', isPublicTicketView);
+      el.btnCloseTicketModal.classList.toggle('hidden', isPublicTicketView);
+      el.ticketLogoWrap.classList.toggle('hidden', !isPublicTicketView);
+
+      if (isPublicTicketView) {
+        el.welcomeView.classList.add('hidden');
+        el.appView.classList.add('hidden');
+        el.ticketModal.classList.remove('bg-black/80', 'backdrop-blur-xs');
+        el.ticketModal.classList.add('bg-obsidian-950', 'welcome-glow');
+      } else {
+        el.ticketModal.classList.add('bg-black/80', 'backdrop-blur-xs');
+        el.ticketModal.classList.remove('bg-obsidian-950', 'welcome-glow');
+      }
+
       el.ticketCodeText.textContent = normalizedCode;
       el.ticketNameText.textContent = state.currentTicket.name;
       el.ticketEmailText.textContent = state.currentTicket.email || '—';
@@ -1109,8 +1130,8 @@
       if (typeof QRCode !== 'undefined') {
         new QRCode(el.ticketQrContainer, {
           text: normalizedCode,
-          width: 180,
-          height: 180,
+          width: isPublicTicketView ? 210 : 180,
+          height: isPublicTicketView ? 210 : 180,
           colorDark: '#0b0b0e',
           colorLight: '#ffffff',
           correctLevel: QRCode.CorrectLevel.H,
@@ -1964,7 +1985,10 @@
     // Ticket modal listeners
     el.btnCloseTicketModal.addEventListener('click', () => el.ticketModal.classList.add('hidden'));
     el.ticketModal.addEventListener('click', (e) => {
-      if (e.target === el.ticketModal) el.ticketModal.classList.add('hidden');
+      const isPublicTicketView = Boolean(pendingUrlTicketCode) && !state.isAdmin;
+      if (e.target === el.ticketModal && !isPublicTicketView) {
+        el.ticketModal.classList.add('hidden');
+      }
     });
 
     el.btnDownloadQr.addEventListener('click', () => {
