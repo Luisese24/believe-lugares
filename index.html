@@ -175,11 +175,11 @@
 <body class="bg-obsidian-950 text-slate-100 min-h-screen flex flex-col antialiased">
 
   <!-- ==================== 1. PÁGINA PRINCIPAL (BOAS-VINDAS) ==================== -->
-  <section id="welcome-view" class="min-h-screen flex flex-col items-center justify-center px-4 py-12 welcome-glow relative overflow-hidden">
+  <section id="welcome-view" class="h-screen overflow-hidden flex flex-col items-center justify-center px-4 py-6 sm:py-8 welcome-glow relative">
     <div class="absolute inset-4 sm:inset-8 border border-gold-500/15 rounded-3xl pointer-events-none"></div>
 
-    <div class="relative z-10 max-w-2xl w-full text-center flex flex-col items-center gap-6">
-      <div class="w-52 h-52 sm:w-64 sm:h-64 rounded-full p-2 bg-gradient-to-b from-gold-400/70 via-gold-500/35 to-gold-700/20 flex items-center justify-center shadow-2xl shadow-gold-500/15">
+    <div class="relative z-10 max-w-2xl w-full text-center flex flex-col items-center gap-4 sm:gap-5">
+      <div class="w-44 h-44 sm:w-56 sm:h-56 rounded-full p-2 bg-gradient-to-b from-gold-400/70 via-gold-500/35 to-gold-700/20 flex items-center justify-center shadow-2xl shadow-gold-500/15 shrink-0">
         <div class="relative w-full h-full rounded-full border border-gold-400/40 overflow-hidden flex items-center justify-center bg-obsidian-950 p-4">
           <img
             src="logo.png"
@@ -193,7 +193,7 @@
         </div>
       </div>
 
-      <div class="space-y-2.5">
+      <div class="space-y-1.5 sm:space-y-2">
         <p class="text-xs sm:text-sm uppercase tracking-[0.35em] text-gold-300 font-semibold">Espetáculo de Dança</p>
         <h1 class="font-display text-3xl sm:text-5xl font-bold gold-gradient-text tracking-wide">
           Believe Dance School
@@ -206,7 +206,7 @@
         Consulte a planta interativa do auditório em tempo real e escolha os seus lugares antes de se dirigir à secretaria.
       </p>
 
-      <div class="flex flex-col sm:flex-row items-center gap-3 pt-2 w-full sm:w-auto">
+      <div class="flex flex-col sm:flex-row items-center gap-3 pt-1 w-full sm:w-auto">
         <button id="btn-enter-reservations" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-xl font-bold text-sm sm:text-base gold-gradient-btn shadow-lg shadow-gold-500/20 transition transform hover:scale-[1.02] cursor-pointer flex items-center justify-center gap-2">
           <span>Ver Lugares e Reservas</span>
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
@@ -222,7 +222,7 @@
         </button>
       </div>
 
-      <div class="grid grid-cols-3 gap-3 sm:gap-6 pt-6 border-t border-gold-500/15 w-full max-w-md text-center">
+      <div class="grid grid-cols-3 gap-3 sm:gap-6 pt-4 sm:pt-5 border-t border-gold-500/15 w-full max-w-md text-center">
         <div>
           <p class="text-lg sm:text-xl font-bold text-gold-300">543</p>
           <p class="text-[11px] uppercase tracking-wider text-slate-400">Lugares</p>
@@ -915,7 +915,13 @@
     // =========================================================================
     // 4. NAVIGATION
     // =========================================================================
+    function setWelcomeScrollLock(locked) {
+      document.documentElement.classList.toggle('overflow-hidden', locked);
+      document.body.classList.toggle('overflow-hidden', locked);
+    }
+
     function showAppView() {
+      setWelcomeScrollLock(false);
       el.welcomeView.classList.add('hidden');
       el.appView.classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -927,6 +933,7 @@
     function showWelcomeView() {
       el.appView.classList.add('hidden');
       el.welcomeView.classList.remove('hidden');
+      setWelcomeScrollLock(true);
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
@@ -1114,6 +1121,7 @@
       el.ticketLogoWrap.classList.toggle('hidden', !isPublicTicketView);
 
       if (isPublicTicketView) {
+        setWelcomeScrollLock(false);
         el.welcomeView.classList.add('hidden');
         el.appView.classList.add('hidden');
         el.ticketModal.classList.remove('bg-black/80', 'backdrop-blur-xs');
@@ -2122,6 +2130,9 @@
     el.btnPrintList.addEventListener('click', () => printElement(el.printArea));
 
     window.addEventListener('load', () => {
+      if (!pendingUrlTicketCode) {
+        setWelcomeScrollLock(true);
+      }
       initFirebase();
     });
     window.addEventListener('resize', () => {
