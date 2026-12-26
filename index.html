@@ -585,14 +585,14 @@
         <button id="btn-download-qr" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-gold-200 cursor-pointer">
           Descarregar QR
         </button>
-        <button id="btn-copy-ticket-msg" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/30 text-gold-200 cursor-pointer">
-          Copiar p/ WhatsApp
+        <button id="btn-whatsapp-ticket" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+          WhatsApp Direto
         </button>
         <button id="btn-print-ticket" type="button" class="py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-200 hover:bg-white text-slate-900 cursor-pointer">
           Imprimir Bilhete
         </button>
         <button id="btn-mailto-ticket" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold gold-gradient-btn cursor-pointer">
-          Abrir no Email
+          Enviar p/ Email
         </button>
       </div>
     </div>
@@ -757,9 +757,20 @@
     });
 
     // =========================================================================
-    // 2. APPLICATION STATE
+    // 2. APPLICATION STATE & INTEGRATIONS
     // =========================================================================
     const ADMIN_PASSWORD = 'danca2026';
+
+    // Config opcional para envio automático de email via EmailJS
+    const EMAILJS_CONFIG = {
+      publicKey: '',
+      serviceId: '',
+      templateId: '',
+    };
+
+    const pendingUrlTicketCode = new URLSearchParams(window.location.search).get('bilhete')?.trim().toUpperCase() || '';
+    let urlTicketOpened = false;
+
     const state = {
       activeZone: 'Plateia',
       isAdmin: false,
@@ -863,7 +874,7 @@
       ticketPaymentText: document.getElementById('ticket-payment-text'),
       btnCloseTicketModal: document.getElementById('btn-close-ticket-modal'),
       btnDownloadQr: document.getElementById('btn-download-qr'),
-      btnCopyTicketMsg: document.getElementById('btn-copy-ticket-msg'),
+      btnWhatsappTicket: document.getElementById('btn-whatsapp-ticket'),
       btnPrintTicket: document.getElementById('btn-print-ticket'),
       btnMailtoTicket: document.getElementById('btn-mailto-ticket'),
       // Scanner Modal
@@ -951,6 +962,16 @@
             });
             state.reservations = nextMap;
             refreshAllViews();
+
+            if (pendingUrlTicketCode && !urlTicketOpened) {
+              const exists = Array.from(state.reservations.values()).some(
+                r => (r.ticketCode || '').toUpperCase() === pendingUrlTicketCode
+              );
+              if (exists) {
+                urlTicketOpened = true;
+                openTicketModal(pendingUrlTicketCode);
+              }
+            }
           },
           (error) => {
             console.error('Firestore snapshot error:', error);
@@ -1035,12 +1056,26 @@
       return seats.map(s => `${s.zone} ${s.row}-${s.num}`).join(', ');
     }
 
+    function normalizePhoneForWhatsApp(rawPhone) {
+      const digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('351')) return digits;
+      if (digits.length === 9) return `351${digits}`;
+      return digits;
+    }
+
+    function getTicketUrl(code) {
+      const base = `${window.location.origin}${window.location.pathname}`;
+      return `${base}?bilhete=${encodeURIComponent(code)}`;
+    }
+
     function openTicketModal(ticketCode) {
+      const normalizedCode = String(ticketCode || '').trim().toUpperCase();
       const matchingIds = [];
       let sampleRes = null;
 
       state.reservations.forEach((res, id) => {
-        if (res.ticketCode === ticketCode) {
+        if ((res.ticketCode || '').toUpperCase() === normalizedCode) {
           matchingIds.push(id);
           if (!sampleRes) sampleRes = res;
         }
@@ -1053,7 +1088,7 @@
 
       const seatsLabel = formatSeatsLabel(matchingIds);
       state.currentTicket = {
-        code: ticketCode,
+        code: normalizedCode,
         name: sampleRes.name || 'Convidado',
         email: sampleRes.email || '',
         phone: sampleRes.phone || '',
@@ -1061,7 +1096,7 @@
         seatsLabel,
       };
 
-      el.ticketCodeText.textContent = ticketCode;
+      el.ticketCodeText.textContent = normalizedCode;
       el.ticketNameText.textContent = state.currentTicket.name;
       el.ticketEmailText.textContent = state.currentTicket.email || '—';
       el.ticketSeatsText.textContent = seatsLabel;
@@ -1073,7 +1108,7 @@
       el.ticketQrContainer.innerHTML = '';
       if (typeof QRCode !== 'undefined') {
         new QRCode(el.ticketQrContainer, {
-          text: ticketCode,
+          text: normalizedCode,
           width: 180,
           height: 180,
           colorDark: '#0b0b0e',
@@ -1088,7 +1123,8 @@
     }
 
     function buildTicketMessage(t) {
-      return `Olá ${t.name}!\n\nA tua reserva para o espetáculo da Believe Dance School está confirmada:\n• Código do bilhete: ${t.code}\n• Lugar(es): ${t.seatsLabel}\n• Estado do pagamento: ${t.payment}\n\nApresenta o QR Code ou este código na entrada.\nBelieve in Yourself!`;
+      const ticketUrl = getTicketUrl(t.code);
+      return `Olá ${t.name}!\n\nA tua reserva para o espetáculo da Believe Dance School está confirmada:\n• Código do bilhete: ${t.code}\n• Lugar(es): ${t.seatsLabel}\n• Estado do pagamento: ${t.payment}\n• Bilhete digital (QR): ${ticketUrl}\n\nApresenta o QR Code na entrada.\nBelieve in Yourself!`;
     }
 
     // =========================================================================
@@ -1949,22 +1985,52 @@
       showToast('QR Code descarregado!');
     });
 
-    el.btnCopyTicketMsg.addEventListener('click', async () => {
+    el.btnWhatsappTicket.addEventListener('click', () => {
       if (!state.currentTicket) return;
-      const msg = buildTicketMessage(state.currentTicket);
-      try {
-        await navigator.clipboard.writeText(msg);
-        showToast('Mensagem copiada para colar no WhatsApp!');
-      } catch {
-        showToast('Não foi possível copiar automaticamente.', 'error');
-      }
+      const t = state.currentTicket;
+      const phone = normalizePhoneForWhatsApp(t.phone);
+      const text = encodeURIComponent(buildTicketMessage(t));
+      const url = phone
+        ? `https://wa.me/${phone}?text=${text}`
+        : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
     });
 
     el.btnPrintTicket.addEventListener('click', () => printElement(el.ticketPrintArea));
 
-    el.btnMailtoTicket.addEventListener('click', () => {
+    el.btnMailtoTicket.addEventListener('click', async () => {
       if (!state.currentTicket) return;
       const t = state.currentTicket;
+      const ticketUrl = getTicketUrl(t.code);
+
+      if (EMAILJS_CONFIG.publicKey && EMAILJS_CONFIG.serviceId && EMAILJS_CONFIG.templateId && t.email) {
+        try {
+          const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              service_id: EMAILJS_CONFIG.serviceId,
+              template_id: EMAILJS_CONFIG.templateId,
+              user_id: EMAILJS_CONFIG.publicKey,
+              template_params: {
+                to_email: t.email,
+                to_name: t.name,
+                ticket_code: t.code,
+                seats: t.seatsLabel,
+                payment: t.payment,
+                ticket_url: ticketUrl,
+              },
+            }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          showToast(`Email enviado para ${t.email}!`, 'success');
+          return;
+        } catch (err) {
+          console.error('Erro EmailJS:', err);
+          showToast('Falha no envio automático; a abrir cliente de email.', 'error');
+        }
+      }
+
       const subject = encodeURIComponent(`Bilhete Espetáculo Believe Dance School — ${t.code}`);
       const body = encodeURIComponent(buildTicketMessage(t));
       window.location.href = `mailto:${encodeURIComponent(t.email)}?subject=${subject}&body=${body}`;
