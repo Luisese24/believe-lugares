@@ -512,7 +512,7 @@
     </div>
   </div>
 
-  <!-- 2. Admin Password Login Modal -->
+  <!-- 2. Admin Password Login Modal (Firebase Auth — sem password no código) -->
   <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-obsidian-900 rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-gold-500/30">
       <div class="flex items-center justify-between mb-3">
@@ -532,7 +532,7 @@
 
         <div class="flex gap-2 pt-1">
           <button id="btn-cancel-login" type="button" class="flex-1 py-2.5 rounded-xl border border-obsidian-700 text-slate-300 text-sm font-semibold hover:bg-obsidian-800 cursor-pointer">Cancelar</button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl gold-gradient-btn text-sm font-bold shadow-sm cursor-pointer">Entrar</button>
+          <button id="btn-submit-login" type="submit" class="flex-1 py-2.5 rounded-xl gold-gradient-btn text-sm font-bold shadow-sm cursor-pointer disabled:opacity-50">Entrar</button>
         </div>
       </form>
     </div>
@@ -703,7 +703,7 @@
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
@@ -762,7 +762,7 @@
     // =========================================================================
     // 2. APPLICATION STATE & INTEGRATIONS
     // =========================================================================
-    const ADMIN_PASSWORD = 'danca2026';
+    const ADMIN_EMAIL = 'believedanceschool@gmail.com';
 
     // Config opcional para envio automático de email via EmailJS
     const EMAILJS_CONFIG = {
@@ -784,6 +784,7 @@
       searchQuery: '',
       firebaseReady: false,
       db: null,
+      auth: null,
       user: null,
       appId: typeof __app_id !== 'undefined' ? __app_id : 'believe-dance-school',
       // Drag selection state
@@ -866,6 +867,7 @@
       loginError: document.getElementById('admin-login-error'),
       btnCloseLoginModal: document.getElementById('btn-close-login-modal'),
       btnCancelLogin: document.getElementById('btn-cancel-login'),
+      btnSubmitLogin: document.getElementById('btn-submit-login'),
       // Ticket Modal
       ticketModal: document.getElementById('ticket-modal'),
       ticketPrintArea: document.getElementById('ticket-print-area'),
@@ -947,6 +949,7 @@
           await signInAnonymously(auth);
         }
 
+        state.auth = auth;
         state.user = auth.currentUser;
         state.db = db;
         state.firebaseReady = true;
@@ -1913,8 +1916,17 @@
       if (e.target === el.publicModal) el.publicModal.classList.add('hidden');
     });
 
-    el.btnAdminToggle.addEventListener('click', () => {
+    el.btnAdminToggle.addEventListener('click', async () => {
       if (state.isAdmin) {
+        if (state.auth) {
+          try {
+            await signOut(state.auth);
+            const anon = await signInAnonymously(state.auth);
+            state.user = anon.user;
+          } catch (err) {
+            console.warn('Erro ao terminar sessão admin:', err);
+          }
+        }
         setAdminMode(false);
         showToast('Saiu do Modo Administrador.');
       } else {
@@ -1927,15 +1939,28 @@
 
     el.btnCloseLoginModal.addEventListener('click', () => el.loginModal.classList.add('hidden'));
     el.btnCancelLogin.addEventListener('click', () => el.loginModal.classList.add('hidden'));
-    el.loginForm.addEventListener('submit', (e) => {
+    el.loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (el.passwordInput.value === ADMIN_PASSWORD) {
+      const password = el.passwordInput.value;
+      if (!password) return;
+
+      el.loginError.classList.add('hidden');
+      el.btnSubmitLogin.disabled = true;
+
+      try {
+        if (!state.auth) throw new Error('Firebase Auth não inicializado.');
+        const cred = await signInWithEmailAndPassword(state.auth, ADMIN_EMAIL, password);
+        state.user = cred.user;
         el.loginModal.classList.add('hidden');
         setAdminMode(true);
         showToast('Bem-vindo ao Modo Administrador!');
-      } else {
+      } catch (err) {
+        console.error('Erro login admin:', err);
+        el.loginError.textContent = 'Palavra-passe incorreta. Tente novamente.';
         el.loginError.classList.remove('hidden');
         el.passwordInput.select();
+      } finally {
+        el.btnSubmitLogin.disabled = false;
       }
     });
 
